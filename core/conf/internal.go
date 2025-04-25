@@ -6,21 +6,26 @@ package conf
 import (
 	"github.com/xuzhuoxi/Rabbit-Home/core"
 	"github.com/xuzhuoxi/Rabbit-Home/core/conf/verifier"
+	"github.com/xuzhuoxi/infra-go/timex"
 	"net/http"
 )
 
 // InternalVerifier 内部Rabbit-Server实例 服务配置
 type InternalVerifier struct {
+	TimeoutStr  string                        `yaml:"timeout"`    // 内部Rabbit-Server实例超时设置
 	Post        bool                          `yaml:"post"`       // 接受的HTTP请求方式
-	Timeout     int64                         `yaml:"timeout"`    // 内部Rabbit-Server实例超时设置
 	IpVerifier  *verifier.IpVerifier          `yaml:"ip-verify"`  // IP访问控制
 	KeyVerifier *verifier.InternalKeyVerifier `yaml:"key-verify"` // 内部Rabbit-Server实例 密钥校验配置
+
+	timeout int64
 }
 
 // PreProcess 对原始数据进行预处理
 func (o *InternalVerifier) PreProcess() {
-	if 0 == o.Timeout {
-		o.Timeout = core.LinkedTimeout
+	if len(o.TimeoutStr) == 0 {
+		o.timeout = core.LinkedTimeout
+	} else {
+		o.timeout = int64(timex.ParseDuration(o.TimeoutStr))
 	}
 	if nil != o.IpVerifier {
 		o.IpVerifier.PreProcess()
@@ -28,6 +33,10 @@ func (o *InternalVerifier) PreProcess() {
 	if nil != o.KeyVerifier {
 		o.KeyVerifier.PreProcess()
 	}
+}
+
+func (o *InternalVerifier) Timeout() int64 {
+	return o.timeout
 }
 
 // VerifyPost 检查请求是否为POST请求

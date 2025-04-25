@@ -7,7 +7,7 @@ internal:
   ##### 内部Rabbit-Server实例 Http请求方式
   post: false
   ##### 内部Rabbit-Server实例 超时设置
-  timeout: 300000000000 # 5分钟, 单位:纳秒
+  timeout: 5m # 5分钟. 带单位时支持浮点数，否则为只支持整数且默认单位为纳秒
   ##### 内部Rabbit-Server实例 Ip访问控制配置
   ip-verify:
     allows-on: false

@@ -48,7 +48,7 @@ func (o *RegisteredEntity) IsTimeout() bool {
 	if core.LinkedTimeout <= 0 {
 		return false
 	}
-	return (time.Now().UnixNano() - o.lastUpdateNano) >= core.LinkedTimeout
+	return (time.Now().UnixNano() - o.lastUpdateNano) >= GlobalHomeConfig.InternalVerifier.Timeout()
 }
 
 func (o *RegisteredEntity) SaveInternalSK(sk []byte) {
@@ -102,6 +102,7 @@ func (o *RegisteredEntity) UpdateState(state core.UpdateInfo) {
 		return
 	}
 	o.State.Weight = state.Weight
+	o.lastUpdateNano = time.Now().UnixNano()
 }
 
 // UpdateDetailState 更新实例详细状态信息
@@ -135,6 +136,7 @@ func (o *RegisteredEntity) UpdateDetailState(detail core.UpdateDetailInfo) {
 			o.Detail.StatsInterval = detail.StatsInterval
 		}
 	}
+	o.lastUpdateNano = time.Now().UnixNano()
 }
 
 // AddHit 增加命中次数
