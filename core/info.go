@@ -110,22 +110,22 @@ type UpdateDetailInfo struct {
 	StartTimestamp int64  `json:"start"`        // 启动时间戳(纳秒)
 	StatsInterval  int64  `json:"sta-interval"` // 统计间隔
 
+	Links         uint64 `json:"links"`      // 连接数
 	MaxLinks      uint64 `json:"max-links"`  // 最大连接数
 	TotalReqCount int64  `json:"total-reg"`  // 总请求数
 	TotalRespTime int64  `json:"total-resp"` // 总响应时间
 	MaxRespTime   int64  `json:"max-resp"`   // 最大响应时间(纳秒)
-	Links         uint64 `json:"links"`      // 连接数
 
 	StatsTimestamp    int64 `json:"sta-start"` // 统计开始时间戳(纳秒)
 	StatsReqCount     int64 `json:"sta-req"`   // 统计请求数
 	StatsRespUnixNano int64 `json:"sta-resp"`  // 统计响应时间(纳称)
 
-	EnableKeys string `json:"enable-keys"` // 属性启用标记
+	EnableKeys string `json:"enable-keys"` // 属性启用标记, 用","分隔
 }
 
 func (o *UpdateDetailInfo) String() string {
-	return fmt.Sprintf("{Id=%s,Start=%v,MaxLink=%v,Link=%v}",
-		o.Id, o.StartTimestamp, o.MaxLinks, o.Links)
+	return fmt.Sprintf("{Id=%s, MaxLink=%v, Link=%v, TotalReqCount=%v, TotalReqTime=%v, MaxRespTime=%v}",
+		o.Id, o.MaxLinks, o.Links, o.TotalReqCount, o.TotalRespTime, o.MaxRespTime)
 }
 
 // IsNotValid 是否为未验证
