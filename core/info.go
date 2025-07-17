@@ -139,7 +139,7 @@ func (o *UpdateDetailInfo) IsNotValid() bool {
 // 查找合适的Rabbit-Server的实例
 type QueryRouteInfo struct {
 	PlatformId string `json:"pid"`       // 服务平台Id
-	TypeName   string `json:"type-name"` // 类型名称
+	TypeName   string `json:"type-name"` // 实例类型名称
 	TempAesKey []byte `json:"temp-key"`  // 临时AES密钥，用于Rabbit-Home返回数据时加密, 如果不提供，返回的密钥数据将以Base64字符串返回
 }
 
@@ -147,7 +147,7 @@ type QueryRouteInfo struct {
 // 查找合适的Rabbit-Server的实例返回信息，从Rabbit-Home返回
 type QueryRouteBackInfo struct {
 	Id           string `json:"id"`           // 实例Id(唯一)
-	PlatformId   string `json:"pid"`          // 服务平台Id
+	PlatformId   string `json:"pid"`          // 实例服务平台Id
 	TypeName     string `json:"type-name"`    // 实例类型名称(不唯一)
 	OpenNetwork  string `json:"open-network"` // 开放连接通信协议
 	OpenAddr     string `json:"open-addr"`    // 开放连接地址

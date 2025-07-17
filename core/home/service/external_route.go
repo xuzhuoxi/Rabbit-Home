@@ -77,7 +77,7 @@ func (l *clientRouteHandler) ServeHTTP(writer http.ResponseWriter, request *http
 	entity, ok := home.GlobalHomeServer.QuerySmartEntity(query.PlatformId, query.TypeName)
 	//fmt.Println("结果：", &entity)
 	if !ok {
-		warnInfo := "Query Fail. Cannot query a smart entity." + request.RemoteAddr
+		warnInfo := "Query Fail. Cannot query a smart entity. From: " + request.RemoteAddr
 		warnResponse(writer, http.StatusNotFound, core.CodeEntityQueryFail, warnInfo, l.logger)
 		return
 	}

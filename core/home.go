@@ -9,9 +9,9 @@ import (
 )
 
 type HomeResponseInfo struct {
-	ExtCode int    `json:"code"`  // 扩展码
-	Info    string `json:"value"` // 通常为通过base64转化的josn字符器
-	Other   string `json:"other"` // 通常为通过base64转化的josn字符器
+	ExtCode int    `json:"code"`  // 扩展状态码
+	Info    string `json:"value"` // 通常为通过base64转化的json字符串
+	Other   string `json:"other"` // 通常为通过base64转化的json字符串
 }
 
 func (h HomeResponseInfo) String() string {
