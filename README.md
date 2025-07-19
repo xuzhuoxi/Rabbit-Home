@@ -1,30 +1,41 @@
 # Rabbit-Home
 
-[English](./README_EN.md) | 简体中文
+[English](./README_EN.md) | [简体中文](./README_EN.md)
 
-## 1. 简介
-Rabbit-Home 是一个用于管理和监控服务器实例的项目。它支持通过命令行和HTTP请求来管理服务器实例，包括连接、断开连接、更新状态、查询信息和踢除实例等功能。
+## 项目简介
 
-## 2. 项目结构
+Rabbit-Home 是一个用于管理和监控服务器实例的服务端项目。它支持通过命令行和 HTTP 请求对服务器实例进行注册、状态更新、信息查询和安全管理，适用于分布式服务发现、健康检查和动态路由等场景。项目支持密钥验证、IP 白黑名单、灵活的日志配置，适合中大型后端服务集群的统一管理。
 
-```yaml
-core/               // Rabbit-Home 项目的核心部分，包含了客户端、命令行、配置管理和服务器相关的逻辑。
-├── client/         // 包含了客户端相关的逻辑，用于连接、断开连接和更新服务器实例的状态。
-├── cmd/            // 包含了命令行相关的逻辑，用于通过命令行管理服务器实例。
-├── conf/           // 包含了配置相关的逻辑，用于解析和管理配置文件中的参数。
-├── home/           // 包含了服务器相关的逻辑，用于启动服务器、处理 HTTP 请求和管理服务器实例。
-└── core.go         // core包开放接口与结构体定义
+
+## 技术栈
+
+- **Go (Golang)**：主开发语言，简洁高效，适合高并发服务端开发
+- **YAML**：配置文件格式，便于人类阅读和维护
+- **json-iterator/go**：高性能 JSON 解析库
+- **infra-go**：基础功能支持库
+- **gopkg.in/yaml.v2**：YAML 配置解析库
+- **goxc**：交叉编译与打包工具
+
+## 项目结构
+
+```plaintext
+core/               // 核心逻辑，包括客户端、命令行、配置管理和服务器相关的逻辑。
+├── client/         // 客户端通信逻辑，用于连接、断开连接和更新服务器实例的状态。
+├── cmd/            // 命令行管理逻辑，用于通过命令行管理服务器实例。
+├── conf/           // 配置解析与验证，用于解析和管理配置文件中的参数。
+├── home/           // 服务器主逻辑与实体管理，用于启动服务器、处理 HTTP 请求和管理服务器实例。
+└── core.go         // 核心接口与结构体定义
 res/
-└── keys/           // main 与 main_test 运行时使用到的密钥文件
-└── keys_example/   // 预生成的密钥文件与说明文档
-└── config.yaml     // 配置文件，用于配置服务器的监听地址、内部和外部IP控制、超时参数和日志记录参数。
+└── keys/           // 运行时密钥文件
+└── keys_example/   // 示例密钥与说明
+└── config.yaml     // 主配置文件，用于配置服务器的监听地址、内部和外部IP控制、超时参数和日志记录参数。
 src/
 ├── main.go         // 项目的入口文件，启动服务器并开始命令行监听。
 └── main_test.go    // 测试用例，用于测试连接功能。
-LICENSE             // 授权协议文件
-README.md           // 中文项目介绍说明文件
-README_EN.md        // 英文项目介绍说明文件
-REMARK.md        // 备忘录文档
+LICENSE             // MIT 授权协议
+README.md           // 中文说明文档
+README_EN.md        // 英文说明文档
+REMARK.md           // 备忘录
 ```
 
 - **core**: 核心包，包含了客户端、命令行、配置管理和服务器相关的逻辑。
@@ -39,10 +50,10 @@ REMARK.md        // 备忘录文档
   + **main.go**: 项目的入口文件，启动服务器并开始命令行监听。
   + **main_test.go**: 测试用例，用于测试连接功能。
 
-## 3. 安装和运行
-通过 `go mod` 或 克隆整个仓库到 `gopath` 中便在项目中使用 Rabbit-Home.
+## 安装和运行
+通过 `go mod` 或 克隆整个仓库到 `gopath` 中以便在项目中使用 Rabbit-Home.
 
-### 安装
+### 1. 克隆项目与安装依赖
 支持使用go.mod或gopath管理仓库
 
 - 通过gopath加载仓库
@@ -58,21 +69,27 @@ cd Rabbit-Home
 go mod tidy
 ```
 
+### 2. 配置
+
+编辑 `res/config.yaml`，根据实际需求配置监听地址、密钥、IP 控制、日志等参数。
+
 ### 运行项目
 ``` bash
 go run src/main.go
 ```
 
-## 4. 概要说明
+---
 
-### 功能
-- Rabbit-Server 向 Rabbit-Home 注册自己信息。
-- Rabbit-Server 向 Rabbit-Home 更新自己信息状态。
-- Rabbit-Server 向 Rabbit-Home 注销自己。
-- 客户端 向 Rabbit-Home 查询适合的 Rabbit-Server 服务器实例信息。
-- 以上功能均支持开启密钥验证。
 
-### 功能图示
+## 使用说明
+
+### 1. 服务器注册与管理
+
+- Rabbit-Server 通过 HTTP 向 Rabbit-Home 注册、更新、注销自身信息
+- 支持密钥验证与 IP 白黑名单
+- 支持命令行管理实例（列表、查询、踢除）
+
+#### 功能图示
 ```mermaid
 sequenceDiagram
     participant User as User-Client
@@ -123,10 +140,30 @@ sequenceDiagram
     note right of Server: <==注销流程结束
 ```
 
-## 5. 配置
-配置文件 `res/config.yaml` 用于配置服务器的监听地址、内部和外部IP控制、超时参数和日志记录参数。
+### 2. 命令行操作
 
-### HTTP 服务配置
+- 列出实例：`list -name=Name -on=[true|false] -pid=PID`
+  + 示例: `list -name=Name -on=[true|false] -pid=PID`
+  + -name: 实例名称。
+  + -on: 实例是否在线。
+  + -pid: 实例平台Id。
+  + 以上参数如果不写，则列出所有符合的实例。
+- 查询实例：`info -id=Id`
+  + 示例: `info -id=Id`
+  + -id: 实例Id。
+  + id参数为必填参数。
+- 踢除实例：`kick -id=Id`（功能未实现）
+  + 示例: `kick -id=Id`
+  + -id: 实例Id。
+  + id参数为必填参数。
+  + **功能未实现**。
+
+### 3. 配置说明
+
+- `res/config.yaml` 支持 HTTP 服务、内部/外部实例、密钥、日志等多项配置
+- 支持多种密钥类型（pem/rsa/ssh）、热部署、灵活日志策略
+
+#### 3.1 HTTP 服务配置
 ```yaml
 http:
   addr: "127.0.0.1:9000"
@@ -135,7 +172,7 @@ http:
   + 值: 127.0.0.1:9000
   + 说明: 服务器将在本地地址 127.0.0.1 的端口 9000 上监听 HTTP 请求
 
-### 内部Rabbit-Server实例 服务配置
+### 3.2 内部Rabbit-Server实例 服务配置
 ```yaml
 internal:
   ##### 内部Rabbit-Server实例 Http请求方式
@@ -207,7 +244,7 @@ internal:
     - 值: 字符串
     - 说明：热部署的公钥文件目录路径, 相对于运行目录的相对路径
 
-### 外网客户端 服务配置
+#### 3.3 外网客户端 服务配置
 ```yaml
 external:
   ##### 外部客户端 Http请求方式
@@ -254,7 +291,7 @@ external:
     - 值: 字符串
     - 说明：私钥文件路径, 相对于运行目录的相对路径
 
-### 日志记录配置
+#### 3.4 日志记录配置
 ```yaml
 log:
   type: 0   # 0:Console 1:RollingFile 2:DailyFile 3:DailyRollingFile
@@ -305,9 +342,15 @@ log:
     - 单位: 支持 KB, MB, GB, TB, PB, EB。 不写表示为 Byte，但**不能写**Byte。
     - 在 RollingFile 和 DailyRollingFile 模式下生效，表示滚动文件大小上限。
 
-## 6. API说明
+### 4. API 交互
 
-### 6.1 RegisteredEntity
+- 详见 `core/client/` 包，支持 GET/POST 方式注册、更新、注销、路由查询
+- 具体接口和参数请参考 [API 说明](#api说明) 或源码注释
+
+
+#### 4.1 配置相关API接口或结构：
+
+##### RegisteredEntity
 Rabbit-Home 记录的实例信息为 RegisteredEntity
 ```go
 // RegisteredEntity 已注册实例
@@ -445,7 +488,7 @@ type QueryRouteBackInfo struct {
   + OpenBase64SK: 临时密钥的Base64字符串表示，用于对称加密数据。如果请求时有设置临时密钥，则经过加密
   + OpenSK: 临时密钥，执行ComputeOpenSK后更新，用于对称加密数据
 
-### 6.2 服务器相关API接口
+#### 4.2 服务器相关API接口
 实例可以通过 core/client/ 包下的API，与 Rabbit-Home 进行通信。<br>
 以下以 {homeAddrUrl} 代表config.yaml中配置 http.addr 关联的地址。
 - 服务器连接到 Rabbit-Home：url参数中"d"是必要的, "w"是可选择
@@ -494,7 +537,7 @@ type QueryRouteBackInfo struct {
     - cb: 回调，传入nil表示不处理
     - 返回值: 如果调用出现错误，则返回错误信息
 
-### 6.3 客户端相关API接口
+#### 4.3 客户端相关API接口
 实例可以通过 core/client/ 包下的API，与 Rabbit-Home 进行通信，获得得应该连接的服务器实例信息。<br>
 以下以 {homeAddrUrl} 代表config.yaml中配置 http.addr 关联的地址。
 - 客户端请求服务器实例：url参数中"d"是必要的,
@@ -507,26 +550,16 @@ type QueryRouteBackInfo struct {
     - cb: 回调，包含服务器实例信息
     - 返回值: 如果调用出现错误，则返回错误信息
 
-## 7. 命令行使用
-启动项目后，可以通过命令行进行以下操作:
+## 贡献指南
 
-- 列出实例列表
-  + 示例: `list -name=Name -on=[true|false] -pid=PID`
-  + -name: 实例名称。
-  + -on: 实例是否在线。
-  + -pid: 实例平台Id。
-  + 以上参数如果不写，则列出所有符合的实例。
-- 查询实例信息
-  + 示例: `info -id=Id`
-  + -id: 实例Id。
-  + id参数为必填参数。
-- 踢除实例
-  + 示例: `kick -id=Id`
-  + -id: 实例Id。
-  + id参数为必填参数。
-  + **功能未实现**。
+欢迎社区开发者参与 Rabbit-Home 的开发与优化！
 
-## 8. 依赖库
+1. Fork 本仓库并新建分支
+2. 提交代码前请确保通过 `go fmt` 和相关测试
+3. 提交 Pull Request 并详细描述变更内容
+4. 如有问题或建议，请通过 Issue 反馈
+
+## 依赖库
 - infra-go [https://github.com/xuzhuoxi/infra-go](https://github.com/xuzhuoxi/infra-go)<br>
   基础库支持库。
 - goxc [https://github.com/laher/goxc](https://github.com/laher/goxc)<br>
@@ -536,10 +569,12 @@ type QueryRouteBackInfo struct {
 - yaml.v2 [https://gopkg.in/yaml.v2](https://gopkg.in/yaml.v2)<br>
   YAML配置解析库
 
+## 联系方式
 
-## 9. 联系作者
-xuzhuoxi<br>
-<xuzhuoxi@gmail.com> or <mailxuzhuoxi@163.com> or <m_xuzhuoxi@outlook.com>
+- 作者：xuzhuoxi
+- 邮箱：xuzhuoxi@gmail.com / mailxuzhuoxi@163.com / m_xuzhuoxi@outlook.com
 
-## 10. 授权协议
-Rabbit-Home source code is available under the MIT [License](/LICENSE).
+
+## 授权协议
+
+本项目基于 MIT 协议开源，详见 [LICENSE](/LICENSE)。
