@@ -15,13 +15,16 @@ import (
 
 func NewServiceUpdateHandler() http.Handler {
 	return &serverUpdateHandler{
-		logPrefix: "[serverLinkHandler.ServeHTTP]",
-		logger:    home.GlobalLogger}
+		logPrefix:     "[serverLinkHandler.ServeHTTP]",
+		logger:        home.GlobalLogger,
+		enableLogInfo: false,
+	}
 }
 
 type serverUpdateHandler struct {
-	logPrefix string
-	logger    logx.ILogger
+	logPrefix     string
+	logger        logx.ILogger
+	enableLogInfo bool
 }
 
 func (l *serverUpdateHandler) ServeHTTP(writer http.ResponseWriter, request *http.Request) {
@@ -151,7 +154,9 @@ func (l *serverUpdateHandler) updateInfoStatus(writer http.ResponseWriter, info 
 		return
 	}
 	sucResponseEmpty(writer)
-	l.logger.Infoln(l.logPrefix, fmt.Sprintf("Update InfoStatus Suc: %v", info))
+	if l.enableLogInfo {
+		l.logger.Infoln(l.logPrefix, fmt.Sprintf("Update InfoStatus Suc: %v", info))
+	}
 }
 
 func (l *serverUpdateHandler) updateDetailStatus(writer http.ResponseWriter, detail *core.UpdateDetailInfo) {
@@ -167,5 +172,7 @@ func (l *serverUpdateHandler) updateDetailStatus(writer http.ResponseWriter, det
 		return
 	}
 	sucResponseEmpty(writer)
-	l.logger.Infoln(l.logPrefix, fmt.Sprintf("Update DetailStatus Suc: %v", detail))
+	if l.enableLogInfo {
+		l.logger.Infoln(l.logPrefix, fmt.Sprintf("Update DetailStatus Suc: %v", detail))
+	}
 }
