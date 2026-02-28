@@ -4,10 +4,11 @@
 package client
 
 import (
+	"net/http"
+
 	"github.com/xuzhuoxi/Rabbit-Home/core"
 	"github.com/xuzhuoxi/Rabbit-Home/core/utils"
 	"github.com/xuzhuoxi/infra-go/cryptox"
-	"net/http"
 )
 
 // ParseLinkBackInfo 解析连接返回信息

@@ -5,12 +5,13 @@ package home
 
 import (
 	"flag"
+	"io/ioutil"
+
 	"github.com/xuzhuoxi/Rabbit-Home/core/conf"
 	"github.com/xuzhuoxi/infra-go/filex"
 	"github.com/xuzhuoxi/infra-go/logx"
 	"github.com/xuzhuoxi/infra-go/osxu"
 	"gopkg.in/yaml.v2"
-	"io/ioutil"
 )
 
 func initConfig() {

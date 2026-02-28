@@ -3,9 +3,10 @@
 package conf
 
 import (
+	"testing"
+
 	verifier2 "github.com/xuzhuoxi/Rabbit-Home/core/conf/verifier"
 	"gopkg.in/yaml.v2"
-	"testing"
 )
 
 const cfgStr = `allows_on: false

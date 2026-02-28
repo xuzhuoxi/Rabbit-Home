@@ -4,10 +4,11 @@
 package conf
 
 import (
+	"net/http"
+
 	"github.com/xuzhuoxi/Rabbit-Home/core"
 	"github.com/xuzhuoxi/Rabbit-Home/core/conf/verifier"
 	"github.com/xuzhuoxi/infra-go/timex"
-	"net/http"
 )
 
 // InternalVerifier 内部Rabbit-Server实例 服务配置

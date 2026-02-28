@@ -4,8 +4,9 @@
 package conf
 
 import (
-	"github.com/xuzhuoxi/Rabbit-Home/core/conf/verifier"
 	"net/http"
+
+	"github.com/xuzhuoxi/Rabbit-Home/core/conf/verifier"
 )
 
 // ExternalVerifier 外网客户端 服务配置

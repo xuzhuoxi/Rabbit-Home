@@ -6,9 +6,10 @@ package verifier
 import (
 	"errors"
 	"fmt"
-	"github.com/xuzhuoxi/infra-go/mathx"
 	"net"
 	"strings"
+
+	"github.com/xuzhuoxi/infra-go/mathx"
 )
 
 const (
