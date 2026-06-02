@@ -1,6 +1,3 @@
-// Package service
-// Create on 2023/6/4
-// @author xuzhuoxi
 package service
 
 import (
@@ -14,6 +11,8 @@ import (
 	"github.com/xuzhuoxi/infra-go/logx"
 )
 
+// NewServiceUpdateHandler returns the HTTP handler for instance state updates (/update).
+// NewServiceUpdateHandler 返回实例状态更新（/update）的 HTTP 处理器。
 func NewServiceUpdateHandler() http.Handler {
 	return &serverUpdateHandler{
 		logPrefix:     "[serverLinkHandler.ServeHTTP]",

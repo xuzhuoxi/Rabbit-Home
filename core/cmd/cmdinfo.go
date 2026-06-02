@@ -1,6 +1,3 @@
-// Package cmd
-// Create on 2023/6/3
-// @author xuzhuoxi
 package cmd
 
 import (
@@ -14,7 +11,10 @@ const (
 	infoId = "id"
 )
 
-// OnCmdInfo info -id=ID
+// OnCmdInfo handles the info command to print one entity's details.
+// OnCmdInfo 处理 info 命令，打印单个实例的详细信息。
+// Usage: info -id=ID
+// 用法：info -id=ID
 func OnCmdInfo(flagSet *cmdx.FlagSetExtend, args []string) {
 	id := flagSet.String(infoId, "", "-id=Id")
 	flagSet.Parse(args)

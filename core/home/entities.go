@@ -1,6 +1,3 @@
-// Package home
-// Create on 2023/6/4
-// @author xuzhuoxi
 package home
 
 import (
@@ -11,55 +8,78 @@ import (
 	"github.com/xuzhuoxi/Rabbit-Home/core"
 )
 
+// FuncEach filters entities when listing or querying.
+// FuncEach 在列举或查询时过滤实例。
 type FuncEach = func(each RegisteredEntity) bool
+
 type funcEach = func(each *RegisteredEntity) bool
 
+// IEntitySize reports how many entities are registered.
+// IEntitySize 报告已注册实例数量。
 type IEntitySize interface {
-	// Size 实例数量
+	// Size returns the entity count.
+	// Size 返回实例数量。
 	Size() int
 }
 
-// IEntityGetter 读取实例接口
+// IEntityGetter reads registered entities.
+// IEntityGetter 读取已注册实例的接口。
 type IEntityGetter interface {
-	// GetEntityById 通过实例Id获取实例
+	// GetEntityById finds one entity by id.
+	// GetEntityById 通过实例 Id 获取实例。
 	GetEntityById(id string) (entity RegisteredEntity, ok bool)
-	// GetEntities 获取实例列表
+	// GetEntities returns entities matching funcEach.
+	// GetEntities 获取满足过滤条件的实例列表。
 	GetEntities(funcEach FuncEach) (entities []RegisteredEntity)
-	// GetEntityByName 通过实例名称获取实例列表
+	// GetEntityByName returns entities with the given type name.
+	// GetEntityByName 通过实例名称获取实例列表。
 	GetEntityByName(name string) (entity []RegisteredEntity)
-	// GetEntitiesByPlatform 通过平台Id获取实例列表
+	// GetEntitiesByPlatform returns entities for a platform id.
+	// GetEntitiesByPlatform 通过平台 Id 获取实例列表。
 	GetEntitiesByPlatform(platformId string) (entities []RegisteredEntity)
 }
 
-// IEntitySetter 设置实例接口
+// IEntitySetter mutates the entity registry.
+// IEntitySetter 修改实例注册表的接口。
 type IEntitySetter interface {
-	// AddEntity 添加实例
+	// AddEntity appends a new entity.
+	// AddEntity 添加实例。
 	AddEntity(entity *RegisteredEntity) error
-	// ReplaceEntity 替换实例
+	// ReplaceEntity replaces an existing entity by id.
+	// ReplaceEntity 替换已有实例。
 	ReplaceEntity(entity *RegisteredEntity) error
-	// AddOrReplaceEntity 添加或替换实例
+	// AddOrReplaceEntity inserts or replaces by id.
+	// AddOrReplaceEntity 添加或替换实例。
 	AddOrReplaceEntity(entity *RegisteredEntity) (add bool, err error)
-	// RemoveEntity 移除实例
+	// RemoveEntity removes an entity by id.
+	// RemoveEntity 移除实例。
 	RemoveEntity(id string) (entity *RegisteredEntity, ok bool)
 }
 
-// IEntityStateUpdate 更新实例状态接口
+// IEntityStateUpdate applies heartbeat state payloads.
+// IEntityStateUpdate 更新实例状态的接口。
 type IEntityStateUpdate interface {
-	// UpdateState 更新实例状态信息
+	// UpdateState applies a simple UpdateInfo payload.
+	// UpdateState 更新实例简单状态信息。
 	UpdateState(state core.UpdateInfo) bool
-	// UpdateDetailState 更新实例状态详细信息
+	// UpdateDetailState applies a detailed UpdateDetailInfo payload.
+	// UpdateDetailState 更新实例详细状态信息。
 	UpdateDetailState(detail core.UpdateDetailInfo) bool
 }
 
-// IEntityQuery 查询实例接口
+// IEntityQuery performs smart routing selection.
+// IEntityQuery 查询与智能选择实例的接口。
 type IEntityQuery interface {
-	// SetSortFunc 设置排序函数
+	// SetSortFunc sets the comparator used before picking the best entity.
+	// SetSortFunc 设置排序函数。
 	SetSortFunc(f FuncSortEntity)
-	// QuerySmartEntity 查询最好的实例
+	// QuerySmartEntity returns the best entity for platform and type.
+	// QuerySmartEntity 查询最合适的实例。
 	QuerySmartEntity(platformId string, typeName string) (entity RegisteredEntity, ok bool)
 }
 
-// IEntityList 实例列表
+// IEntityList combines registry read, write, update, and query operations.
+// IEntityList 组合实例列表的读写、更新与查询能力。
 type IEntityList interface {
 	IEntitySize
 	IEntityGetter
@@ -68,6 +88,8 @@ type IEntityList interface {
 	IEntityQuery
 }
 
+// NewEntityList creates an empty thread-safe entity list.
+// NewEntityList 创建空的线程安全实例列表。
 func NewEntityList() IEntityList {
 	return &EntityList{
 		Entities: make([]*RegisteredEntity, 0, 128),

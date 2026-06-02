@@ -1,5 +1,3 @@
-// Create on 2025/2/12
-// @author xuzhuoxi
 package conf
 
 import (

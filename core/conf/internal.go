@@ -1,6 +1,3 @@
-// Package conf
-// Create on 2025/4/5
-// @author xuzhuoxi
 package conf
 
 import (
@@ -11,7 +8,8 @@ import (
 	"github.com/xuzhuoxi/infra-go/timex"
 )
 
-// InternalVerifier 内部Rabbit-Server实例 服务配置
+// InternalVerifier configures access control for internal Rabbit-Server instances.
+// InternalVerifier 为内部 Rabbit-Server 实例配置访问控制。
 type InternalVerifier struct {
 	TimeoutStr  string                        `yaml:"timeout"`    // 内部Rabbit-Server实例超时设置
 	Post        bool                          `yaml:"post"`       // 接受的HTTP请求方式
@@ -21,7 +19,8 @@ type InternalVerifier struct {
 	timeout int64
 }
 
-// PreProcess 对原始数据进行预处理
+// PreProcess parses timeout and nested verifier settings.
+// PreProcess 对原始数据进行预处理。
 func (o *InternalVerifier) PreProcess() {
 	if len(o.TimeoutStr) == 0 {
 		o.timeout = core.LinkedTimeout
@@ -36,14 +35,16 @@ func (o *InternalVerifier) PreProcess() {
 	}
 }
 
+// Timeout returns the instance heartbeat timeout in nanoseconds.
+// Timeout 返回实例心跳超时时长（纳秒）。
 func (o *InternalVerifier) Timeout() int64 {
 	return o.timeout
 }
 
-// VerifyPost 检查请求是否为POST请求
-// 合格要求：
-// 1. 如果配置启用了POST请求，则必须为POST请求
-// 2. 如果配置禁用了POST请求，则必须为GET请求
+// VerifyPost reports whether the request HTTP method matches configuration.
+// VerifyPost 检查请求是否为 POST 请求。
+// When Post is true the method must be POST; otherwise it must be GET.
+// 合格要求：1. 若配置启用 POST，则必须为 POST；2. 若配置禁用 POST，则必须为 GET。
 func (o *InternalVerifier) VerifyPost(req *http.Request) bool {
 	if o.Post {
 		return req.Method == http.MethodPost
@@ -51,10 +52,10 @@ func (o *InternalVerifier) VerifyPost(req *http.Request) bool {
 	return req.Method == http.MethodGet
 }
 
-// CheckIpAddr 检查请求的IP地址是否合法
-// 合格要求：
-// 1. 如果没有配置相关IP控制信息，则直接通过
-// 2. 如果配置了IP控制信息，则根据IpVerifier.CheckIpAddr函数进行判断
+// CheckIpAddr reports whether ipAddr passes internal IP rules.
+// CheckIpAddr 检查请求的 IP 地址是否合法。
+// When IpVerifier is nil all addresses are allowed.
+// 合格要求：1. 未配置 IP 控制则直接通过；2. 已配置则按 IpVerifier.CheckIpAddr 判断。
 func (o *InternalVerifier) CheckIpAddr(ipAddr string) bool {
 	if nil == o.IpVerifier {
 		return true

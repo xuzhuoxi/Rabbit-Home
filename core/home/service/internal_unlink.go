@@ -1,6 +1,3 @@
-// Package service
-// Create on 2023/6/4
-// @author xuzhuoxi
 package service
 
 import (
@@ -12,6 +9,8 @@ import (
 	"github.com/xuzhuoxi/infra-go/logx"
 )
 
+// NewServiceUnlinkHandler returns the HTTP handler for instance unregister (/unlink).
+// NewServiceUnlinkHandler 返回实例注销（/unlink）的 HTTP 处理器。
 func NewServiceUnlinkHandler() http.Handler {
 	return &serverUnlinkHandler{
 		logPrefix: "[serverLinkHandler.ServeHTTP]",

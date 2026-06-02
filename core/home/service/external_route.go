@@ -1,6 +1,3 @@
-// Package service
-// Create on 2023/6/4
-// @author xuzhuoxi
 package service
 
 import (
@@ -14,6 +11,8 @@ import (
 	"github.com/xuzhuoxi/infra-go/logx"
 )
 
+// NewServiceRouteHandler returns the HTTP handler for external route queries (/route).
+// NewServiceRouteHandler 返回外网路由查询（/route）的 HTTP 处理器。
 func NewServiceRouteHandler() http.Handler {
 	return &clientRouteHandler{
 		logPrefix: "[serverLinkHandler.ServeHTTP]",

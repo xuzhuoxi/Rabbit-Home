@@ -1,6 +1,3 @@
-// Package cmd
-// Create on 2023/6/3
-// @author xuzhuoxi
 package cmd
 
 import (
@@ -16,8 +13,10 @@ const (
 	listPlatformId = "pid"
 )
 
-// OnCmdList list
-// list -name=Name -on=[true|false] -pid=PID
+// OnCmdList handles the list command to print registered entities.
+// OnCmdList 处理 list 命令，打印已注册实例列表。
+// Usage: list -name=Name -on=[true|false] -pid=PID
+// 用法：list -name=Name -on=[true|false] -pid=PID
 func OnCmdList(flagSet *cmdx.FlagSetExtend, args []string) {
 	name := flagSet.String(listName, "", "-name=Name")
 	on := flagSet.Bool(listOn, false, "-on=[true|false]")

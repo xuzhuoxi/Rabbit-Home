@@ -1,6 +1,3 @@
-// Package home
-// Create on 2025/4/12
-// @author xuzhuoxi
 package home
 
 import (
@@ -14,6 +11,8 @@ import (
 	"github.com/xuzhuoxi/infra-go/logx"
 )
 
+// NewRabbitHomeKeys creates an empty key manager using GlobalLogger.
+// NewRabbitHomeKeys 使用 GlobalLogger 创建空的密钥管理器。
 func NewRabbitHomeKeys() *RabbitHomeKeys {
 	return &RabbitHomeKeys{
 		logger:                 GlobalLogger,
@@ -22,7 +21,8 @@ func NewRabbitHomeKeys() *RabbitHomeKeys {
 	}
 }
 
-// RabbitHomeKeys 密钥管理器
+// RabbitHomeKeys loads and verifies RSA keys for link and route flows.
+// RabbitHomeKeys 为注册与路由流程加载并校验 RSA 密钥。
 type RabbitHomeKeys struct {
 	logger logx.ILogger
 
@@ -33,13 +33,14 @@ type RabbitHomeKeys struct {
 	verifyLock sync.RWMutex // 验签处理并发锁
 }
 
-// PrivateCipher 专属于当前Rabbit-Home程序的RSA私钥处理器
+// PrivateCipher returns the Rabbit-Home RSA private cipher for external queries.
+// PrivateCipher 返回专属于当前 Rabbit-Home 程序的 RSA 私钥处理器。
 func (o *RabbitHomeKeys) PrivateCipher() asymmetric.IRSAPrivateCipher {
 	return o.selfPrivateCipher
 }
 
-// LoadInternalDefaultPublicKeys
-// 加载预设的密钥文件
+// LoadInternalDefaultPublicKeys walks KeysPath and loads trusted public keys.
+// LoadInternalDefaultPublicKeys 遍历配置目录并加载预设公钥文件。
 func (o *RabbitHomeKeys) LoadInternalDefaultPublicKeys() {
 	o.defaultId2PublicCipher = make(map[string]asymmetric.IRSAPublicCipher)
 	kv := GlobalHomeConfig.InternalVerifier.KeyVerifier
@@ -59,8 +60,8 @@ func (o *RabbitHomeKeys) LoadInternalDefaultPublicKeys() {
 	})
 }
 
-// LoadSelfPrivateKey
-// 加载当前程序专用的RSA私钥
+// LoadSelfPrivateKey loads the home server's RSA private key for external decryption.
+// LoadSelfPrivateKey 加载当前程序专用的 RSA 私钥。
 func (o *RabbitHomeKeys) LoadSelfPrivateKey() {
 	kv := GlobalHomeConfig.ExternalVerifier.KeyVerifier
 	fixPath := filex.FixFilePath(kv.KeyPath)
@@ -73,7 +74,8 @@ func (o *RabbitHomeKeys) LoadSelfPrivateKey() {
 	o.logger.Infoln("[RabbitHomeKeys.LoadSelfPrivateKey] suc at", fixPath)
 }
 
-// VerifyLinkSign 对连接信息进行验证签名
+// VerifyLinkSign verifies LinkInfo and returns the matched public cipher and session key.
+// VerifyLinkSign 对连接信息进行验签并返回匹配的公钥处理器与会话密钥。
 func (o *RabbitHomeKeys) VerifyLinkSign(linkInfo *core.LinkInfo) (rsaPublicCipher asymmetric.IRSAPublicCipher, SK []byte, pass bool) {
 	o.verifyLock.Lock()
 	defer o.verifyLock.Unlock()
@@ -93,7 +95,8 @@ Pass:
 	return rsaPublicCipher, SK, pass
 }
 
-// VerifyUnlinkSign 对断开连接信息进行验证签名
+// VerifyUnlinkSign verifies UnlinkInfo and returns the matched public cipher.
+// VerifyUnlinkSign 对断开连接信息进行验签并返回匹配的公钥处理器。
 func (o *RabbitHomeKeys) VerifyUnlinkSign(unlinkInfo *core.UnlinkInfo) (rsaPublicCipher asymmetric.IRSAPublicCipher, pass bool) {
 	o.verifyLock.Lock()
 	defer o.verifyLock.Unlock()

@@ -1,16 +1,13 @@
-// Package core
-// Create on 2025/4/14
-// @author xuzhuoxi
 package core
 
 const (
-	// KeyTypePem 通用密钥
-	// 公钥使用x.509标准，私钥使用PKCS#8标准
+	// KeyTypePem is the generic PEM key type (X.509 public, PKCS#8 private).
+	// KeyTypePem 为通用 PEM 密钥类型（公钥 X.509，私钥 PKCS#8）。
 	KeyTypePem = "pem"
-	// KeyTypeRSA RSA专用密钥
-	// 公钥使用PKCS#1标准，私钥使用PKCS#1标准
+	// KeyTypeRSA is the RSA-specific key type (PKCS#1 for both keys).
+	// KeyTypeRSA 为 RSA 专用密钥类型（公钥与私钥均为 PKCS#1）。
 	KeyTypeRSA = "rsa"
-	// KeyTypeSSH SSH专用密钥
-	// 公钥使用OpenSSH标准，私钥使用PKCS#1标准
+	// KeyTypeSSH is the SSH key type (OpenSSH public, PKCS#1 private).
+	// KeyTypeSSH 为 SSH 密钥类型（公钥 OpenSSH，私钥 PKCS#1）。
 	KeyTypeSSH = "ssh"
 )

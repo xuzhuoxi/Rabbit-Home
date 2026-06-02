@@ -1,6 +1,3 @@
-// Package home
-// Create on 2023/6/4
-// @author xuzhuoxi
 package home
 
 import (
@@ -13,38 +10,48 @@ import (
 	"github.com/xuzhuoxi/infra-go/netx/httpx"
 )
 
-// IRabbitHomeServer Rabbit-Home 服务器接口
+// IRabbitHomeServer is the Rabbit-Home registry and HTTP server API.
+// IRabbitHomeServer 为 Rabbit-Home 注册中心与 HTTP 服务器接口。
 type IRabbitHomeServer interface {
-	// Init 初始化
+	// Init wires default HTTP handlers from RegisterMapHandler.
+	// Init 初始化并绑定已注册的 Pattern 处理器。
 	Init()
-	// MapHandle 绑定Pattern处理器
+	// MapHandle registers an http.Handler for a URL pattern.
+	// MapHandle 绑定 Pattern 与 http.Handler。
 	MapHandle(pattern string, handler http.Handler)
-	// MapFunc 绑定Pattern处理函数
+	// MapFunc registers a handler function for a URL pattern.
+	// MapFunc 绑定 Pattern 与处理函数。
 	MapFunc(pattern string, f func(w http.ResponseWriter, r *http.Request))
-	// Start 启用服务器
+	// Start listens on DefaultAddr.
+	// Start 在默认地址上启动服务。
 	Start() error
-	// StartByPort 启用服务器
+	// StartByPort listens on :port.
+	// StartByPort 在指定端口上启动服务。
 	StartByPort(port int) error
-	// StartByAddr 启用服务器
+	// StartByAddr listens on addr.
+	// StartByAddr 在指定地址上启动服务。
 	StartByAddr(addr string) error
-	// Stop 停止服务器
+	// Stop shuts down the HTTP server.
+	// Stop 停止 HTTP 服务。
 	Stop() error
 
 	IEntityGetter
 	IEntitySetter
 	IEntityStateUpdate
 	IEntityQuery
-	// GetHomeKeys 获取密钥管理器
+	// GetHomeKeys returns the RSA/AES key manager.
+	// GetHomeKeys 获取密钥管理器。
 	GetHomeKeys() *RabbitHomeKeys
 }
 
-// NewRabbitHomeServer
-// 创建一个 Rabbit-Home 服务器实例
+// NewRabbitHomeServer creates a new Rabbit-Home server with an empty entity list.
+// NewRabbitHomeServer 创建一个带空实例列表的 Rabbit-Home 服务器实例。
 func NewRabbitHomeServer() IRabbitHomeServer {
 	return &RabbitHomeServer{EntityList: NewEntityList(), Keys: NewRabbitHomeKeys()}
 }
 
-// RabbitHomeServer 服务器实例
+// RabbitHomeServer is the default IRabbitHomeServer implementation.
+// RabbitHomeServer 为 IRabbitHomeServer 的默认实现。
 type RabbitHomeServer struct {
 	EntityList IEntityList       // 已经注册的实体列表
 	Keys       *RabbitHomeKeys   // 密钥管理器
@@ -52,15 +59,21 @@ type RabbitHomeServer struct {
 	lock       sync.RWMutex
 }
 
+// String returns a debug summary of server run state.
+// String 返回服务运行状态的调试摘要。
 func (o *RabbitHomeServer) String() string {
 	return fmt.Sprintf("{Running=%v, ListenAddr=%s, Size=%d}",
 		o.HttpServer.Running(), o.HttpServer.Server.Addr, o.EntityList.Size())
 }
 
+// GetHomeKeys returns the key manager attached to this server.
+// GetHomeKeys 返回本服务器附带的密钥管理器。
 func (o *RabbitHomeServer) GetHomeKeys() *RabbitHomeKeys {
 	return o.Keys
 }
 
+// Init wires HTTP handlers and prepares the underlying HttpServer.
+// Init 初始化 HTTP 服务并注册处理器。
 func (o *RabbitHomeServer) Init() {
 	o.lock.Lock()
 	defer o.lock.Unlock()
@@ -73,36 +86,48 @@ func (o *RabbitHomeServer) Init() {
 	}
 }
 
+// MapHandle registers an http.Handler under the server lock.
+// MapHandle 在服务器锁保护下注册 http.Handler。
 func (o *RabbitHomeServer) MapHandle(pattern string, handler http.Handler) {
 	o.lock.RLock()
 	defer o.lock.RUnlock()
 	o.HttpServer.MapHandle(pattern, handler)
 }
 
+// MapFunc registers a handler function under the server lock.
+// MapFunc 在服务器锁保护下注册处理函数。
 func (o *RabbitHomeServer) MapFunc(pattern string, f func(w http.ResponseWriter, r *http.Request)) {
 	o.lock.RLock()
 	defer o.lock.RUnlock()
 	o.HttpServer.MapFunc(pattern, f)
 }
 
+// Start listens on DefaultAddr.
+// Start 在默认地址上启动服务。
 func (o *RabbitHomeServer) Start() error {
 	o.lock.RLock()
 	defer o.lock.RUnlock()
 	return o.start(DefaultAddr)
 }
 
+// StartByPort listens on :port.
+// StartByPort 在指定端口上启动服务。
 func (o *RabbitHomeServer) StartByPort(port int) error {
 	o.lock.RLock()
 	defer o.lock.RUnlock()
 	return o.start(fmt.Sprintf(":%d", port))
 }
 
+// StartByAddr listens on addr.
+// StartByAddr 在指定地址上启动服务。
 func (o *RabbitHomeServer) StartByAddr(addr string) error {
 	o.lock.RLock()
 	defer o.lock.RUnlock()
 	return o.start(addr)
 }
 
+// Stop shuts down the HTTP server.
+// Stop 停止 HTTP 服务。
 func (o *RabbitHomeServer) Stop() error {
 	o.lock.Lock()
 	defer o.lock.Unlock()

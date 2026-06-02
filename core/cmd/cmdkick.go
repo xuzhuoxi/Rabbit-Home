@@ -1,6 +1,3 @@
-// Package cmd
-// Create on 2023/6/3
-// @author xuzhuoxi
 package cmd
 
 import (
@@ -14,7 +11,10 @@ const (
 	kickId = "id"
 )
 
-// OnCmdKick -id=Name
+// OnCmdKick handles the kick command to remove an entity by id.
+// OnCmdKick 处理 kick 命令，按实例 Id 踢除注册。
+// Usage: -id=Name
+// 用法：-id=Name
 func OnCmdKick(flagSet *cmdx.FlagSetExtend, args []string) {
 	id := flagSet.String(kickId, "", "-n=Name")
 	flagSet.Parse(args)

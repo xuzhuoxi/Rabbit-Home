@@ -1,6 +1,3 @@
-// Package home
-// Create on 2023/6/4
-// @author xuzhuoxi
 package home
 
 import (
@@ -13,16 +10,21 @@ import (
 )
 
 var (
+	// EntityEmpty is returned when no registered entity matches a lookup.
+	// EntityEmpty 在未找到已注册实例时作为占位返回值。
 	EntityEmpty = RegisteredEntity{}
 )
 
+// NewRegisteredEntity builds a registered entity from link info with fresh timestamps.
+// NewRegisteredEntity 根据连接信息创建已注册实例并初始化时间戳。
 func NewRegisteredEntity(entity core.LinkInfo) *RegisteredEntity {
 	rs := &RegisteredEntity{LinkInfo: entity, lastUpdateNano: time.Now().UnixNano()}
 	rs.State.Id = rs.Id
 	return rs
 }
 
-// RegisteredEntity 已注册实例
+// RegisteredEntity is a Rabbit-Server instance stored in the home registry.
+// RegisteredEntity 表示注册中心中的 Rabbit-Server 实例。
 type RegisteredEntity struct {
 	core.LinkInfo                       // 由 Rabbit-Server 发送来的信息
 	State         core.UpdateInfo       // 实例简单状态
@@ -36,15 +38,20 @@ type RegisteredEntity struct {
 	hit              int    // 命中次数
 }
 
+// String returns a short debug summary of the entity.
+// String 返回实例的简短调试摘要。
 func (o *RegisteredEntity) String() string {
 	return fmt.Sprintf("{Id=%s, PlatformId=%s, Type=%s, Weight=%f, Link=%d}", o.Id, o.PlatformId, o.TypeName, o.State.Weight, o.Detail.Links)
 }
 
+// DetailString returns link, state, and detail debug text.
+// DetailString 返回连接信息、状态与详情的调试字符串。
 func (o *RegisteredEntity) DetailString() string {
 	return fmt.Sprintf("{Base=%s, State=%s, Detail=%s}", o.LinkInfo.String(), o.State.String(), o.Detail.String())
 }
 
-// IsTimeout 是否已经超时
+// IsTimeout reports whether the entity exceeded the configured heartbeat window.
+// IsTimeout 报告实例是否已超过配置的心跳超时时长。
 func (o *RegisteredEntity) IsTimeout() bool {
 	if core.LinkedTimeout <= 0 {
 		return false
@@ -70,14 +77,20 @@ func (o *RegisteredEntity) SaveOpenSK(sk []byte) {
 	}
 }
 
+// GetInternalBase64SK returns the internal session key as Base64.
+// GetInternalBase64SK 返回内部会话密钥的 Base64 表示。
 func (o *RegisteredEntity) GetInternalBase64SK() string {
 	return o.internalBase64SK
 }
 
+// GetOpenBase64SK returns the open session key as Base64.
+// GetOpenBase64SK 返回对外会话密钥的 Base64 表示。
 func (o *RegisteredEntity) GetOpenBase64SK() string {
 	return o.openBase64SK
 }
 
+// GetOpenSK returns a copy of the open session key bytes.
+// GetOpenSK 返回对外会话密钥字节的副本。
 func (o *RegisteredEntity) GetOpenSK() []byte {
 	if nil == o.openSK {
 		return nil
@@ -90,6 +103,8 @@ func (o *RegisteredEntity) GetOpenSK() []byte {
 	return rs
 }
 
+// GetInternalAesCipher returns an AES cipher for the internal session key when present.
+// GetInternalAesCipher 在存在内部会话密钥时返回 AES 加解密器。
 func (o *RegisteredEntity) GetInternalAesCipher() (cipher symmetric.IAESCipher, ok bool) {
 	if len(o.internalSK) == 0 {
 		return nil, false
@@ -97,7 +112,8 @@ func (o *RegisteredEntity) GetInternalAesCipher() (cipher symmetric.IAESCipher, 
 	return symmetric.NewAESCipher(o.internalSK), true
 }
 
-// UpdateState 更新实例状态信息
+// UpdateState applies a simple weight update for matching id.
+// UpdateState 对匹配 Id 的实例应用简单状态（权重）更新。
 func (o *RegisteredEntity) UpdateState(state core.UpdateInfo) {
 	if o.Id != state.Id {
 		return
@@ -106,7 +122,8 @@ func (o *RegisteredEntity) UpdateState(state core.UpdateInfo) {
 	o.lastUpdateNano = time.Now().UnixNano()
 }
 
-// UpdateDetailState 更新实例详细状态信息
+// UpdateDetailState merges selective detail fields listed in EnableKeys.
+// UpdateDetailState 按 EnableKeys 列表合并指定的详细状态字段。
 func (o *RegisteredEntity) UpdateDetailState(detail core.UpdateDetailInfo) {
 	if o.Id != detail.Id || len(detail.EnableKeys) == 0 {
 		return
@@ -140,7 +157,8 @@ func (o *RegisteredEntity) UpdateDetailState(detail core.UpdateDetailInfo) {
 	o.lastUpdateNano = time.Now().UnixNano()
 }
 
-// AddHit 增加命中次数
+// AddHit increments the smart-route hit counter.
+// AddHit 增加智能路由命中次数。
 func (o *RegisteredEntity) AddHit() {
 	o.hit += 1
 }

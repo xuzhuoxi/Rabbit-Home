@@ -1,6 +1,3 @@
-// Package utils
-// Create on 2025/4/14
-// @author xuzhuoxi
 package utils
 
 import (
@@ -11,8 +8,8 @@ import (
 	"github.com/xuzhuoxi/infra-go/cryptox"
 )
 
-// ParseHomeResponseInfo
-// 解析字节数据为 HomeResponseInfo
+// ParseHomeResponseInfo decodes Base64 JSON into HomeResponseInfo.
+// ParseHomeResponseInfo 解析字节数据为 HomeResponseInfo。
 func ParseHomeResponseInfo(bs []byte) (info *core.HomeResponseInfo, err error) {
 	info = &core.HomeResponseInfo{}
 	err = ParseDate(bs, info, nil)
@@ -22,18 +19,21 @@ func ParseHomeResponseInfo(bs []byte) (info *core.HomeResponseInfo, err error) {
 	return info, nil
 }
 
-// SerializeHomeResponseInfo
-// 序列化 HomeResponseInfo 为字节数据
+// SerializeHomeResponseInfo encodes HomeResponseInfo to Base64 JSON bytes.
+// SerializeHomeResponseInfo 序列化 HomeResponseInfo 为字节数据。
 func SerializeHomeResponseInfo(info core.HomeResponseInfo) []byte {
 	rs, _ := SerializeData(info, nil)
 	return rs
 }
 
-// ParseDate
-// 解析字节数据为数据
-// bs: 字节数据
-// data: 结果数据结构体，要求是引用
-// decryptCipher: 解密处理器, 如果存在则在转为base后进行解密
+// ParseDate decodes Base64 JSON into data, optionally decrypting first.
+// ParseDate 解析字节数据为结构体。
+// bs: raw response body bytes (Base64 text).
+// bs: 字节数据。
+// data: destination struct pointer.
+// data: 结果数据结构体，要求是引用。
+// decryptCipher: optional decryptor applied after Base64 decode.
+// decryptCipher: 解密处理器，如果存在则在转为 base 后进行解密。
 func ParseDate(bs []byte, data interface{}, decryptCipher cryptox.IDecryptCipher) error {
 	json, err := core.Base64Encoding.DecodeString(string(bs))
 	if nil != err {
@@ -53,10 +53,12 @@ func ParseDate(bs []byte, data interface{}, decryptCipher cryptox.IDecryptCipher
 	return nil
 }
 
-// SerializeData
-// 序列化数据为字节数据
-// data: 结构体数据
-// encryptCipher: 加密处理器, 如果存在则在转为base前进行加密
+// SerializeData marshals data to Base64 JSON bytes, optionally encrypting first.
+// SerializeData 序列化数据为字节数据。
+// data: value to marshal.
+// data: 结构体数据。
+// encryptCipher: optional encryptor applied before Base64 encode.
+// encryptCipher: 加密处理器，如果存在则在转为 base 前进行加密。
 func SerializeData(data interface{}, encryptCipher cryptox.IEncryptCipher) ([]byte, error) {
 	json, err := jsoniter.Marshal(data)
 	if nil != err {

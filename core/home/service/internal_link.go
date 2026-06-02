@@ -1,6 +1,3 @@
-// Package service
-// Create on 2023/6/4
-// @author xuzhuoxi
 package service
 
 import (
@@ -15,6 +12,8 @@ import (
 	"github.com/xuzhuoxi/infra-go/logx"
 )
 
+// NewServiceLinkHandler returns the HTTP handler for instance registration (/link).
+// NewServiceLinkHandler 返回实例注册（/link）的 HTTP 处理器。
 func NewServiceLinkHandler() http.Handler {
 	return &serverLinkHandler{
 		logPrefix: "[serverLinkHandler.ServeHTTP]",

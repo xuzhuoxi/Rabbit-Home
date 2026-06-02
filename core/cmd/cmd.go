@@ -1,6 +1,3 @@
-// Package cmd
-// Create on 2023/6/3
-// @author xuzhuoxi
 package cmd
 
 import (
@@ -8,6 +5,8 @@ import (
 	"github.com/xuzhuoxi/infra-go/cmdx"
 )
 
+// StartCmdListener starts the blocking interactive command-line listener.
+// StartCmdListener 启动阻塞式交互命令行监听（list、info、kick）。
 func StartCmdListener() {
 	cmdLine := cmdx.CreateCommandLineListener("请输入命令：", 0)
 	cmdLine.MapCommand(core.CmcList, OnCmdList)

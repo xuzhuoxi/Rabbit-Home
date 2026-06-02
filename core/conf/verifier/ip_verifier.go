@@ -1,6 +1,3 @@
-// Package verifier
-// Create on 2025/2/12
-// @author xuzhuoxi
 package verifier
 
 import (
@@ -118,6 +115,8 @@ func (o *ipRange) containsIP(ip net.IP) bool {
 
 // IpVerifier ---------- ---------- ---------- ---------- ---------- ----------
 
+// IpVerifier applies optional allow and block lists for client IP addresses.
+// IpVerifier 对客户端 IP 地址应用可选的白名单与黑名单。
 type IpVerifier struct {
 	AllowOn  bool     `yaml:"allow-on"`  // 是否启用白名单
 	AllowIPs []string `yaml:"allows"`    // IP白名单
@@ -128,7 +127,8 @@ type IpVerifier struct {
 	blockIps []*ipRange
 }
 
-// PreProcess 对原始数据进行预处理
+// PreProcess builds parsed IP ranges from YAML string lists.
+// PreProcess 对原始数据进行预处理。
 func (o *IpVerifier) PreProcess() {
 	if len(o.AllowIPs) > 0 {
 		o.allowIps = newMultiIPRangeFromAddr(o.AllowIPs)
@@ -138,12 +138,10 @@ func (o *IpVerifier) PreProcess() {
 	}
 }
 
-// CheckIpAddr 检查IP地址是否合格
-// 合格要求：
-// 1. 不为空
-// 2. 合法IP地址
-// 3. 如果启用了黑名单，则必须不属于黑名单
-// 4. 如果启用了白名单，则必须属于白名单
+// CheckIpAddr reports whether ipAddr satisfies allow/block rules.
+// CheckIpAddr 检查 IP 地址是否合格。
+// Requirements: non-empty, parseable IP, not in block list when enabled, in allow list when enabled.
+// 合格要求：1. 不为空；2. 合法 IP；3. 启用黑名单则不得命中；4. 启用白名单则必须命中。
 func (o *IpVerifier) CheckIpAddr(ipAddr string) bool {
 	if len(ipAddr) == 0 {
 		return false
