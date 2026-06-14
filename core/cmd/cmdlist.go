@@ -34,7 +34,7 @@ func OnCmdList(flagSet *cmdx.FlagSetExtend, args []string) {
 		if bOn && each.IsTimeout() != *on {
 			return false
 		}
-		if bPId && each.PlatformId == *pId {
+		if bPId && each.PlatformId != *pId {
 			return false
 		}
 		return true

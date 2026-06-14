@@ -121,7 +121,7 @@ func UpdateDetailWithPost(homeAddrUrl string, detail core.UpdateDetailInfo, encr
 	value.Set(core.HttpKeyId, id)
 	value.Set(core.HttpKeyData, data)
 	value.Set(core.HttpKeyDetail, "true")
-	httpUrl := homeAddrUrl + home.PatternRoute
+	httpUrl := homeAddrUrl + home.PatternUpdate
 	return httpx.HttpPostForm(httpUrl, value, cb)
 }
 
