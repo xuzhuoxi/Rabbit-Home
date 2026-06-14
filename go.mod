@@ -4,9 +4,7 @@ go 1.24
 
 toolchain go1.24.13
 
-require (
-	github.com/xuzhuoxi/infra-go v1.2.0
-)
+require github.com/xuzhuoxi/infra-go v1.3.0
 
 require (
 	github.com/json-iterator/go v1.1.12
