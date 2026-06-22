@@ -6,76 +6,97 @@
 
 Rabbit-Home is a server-side project for managing and monitoring server instances. It supports registering, updating status, querying information, and security management of server instances through command line and HTTP requests. It is suitable for distributed service discovery, health checks, and dynamic routing scenarios. The project supports key verification, IP whitelist/blacklist, flexible log configuration, and is suitable for unified management of medium and large-scale backend service clusters.
 
+## Technical Highlights
+
+- **Internal/External separation**: Internal instances and external clients use different IP rules and key policies (`internal` / `external` YAML sections).
+- **Pluggable security**: RSA registration signature verification, AES update encryption, and route query RSA encryption can all be toggled via YAML.
+- **Smart routing**: Sort by connection count / weight / hit count; automatically remove instances that miss heartbeat deadlines.
+- **Library + service**: Deploy with `go run`, or integrate via `go get` and `core/client`.
+
 ## Technology Stack
 
-- **Go (Golang)**: Main development language, concise and efficient, suitable for high-concurrency server-side development
-- **YAML**: Configuration file format, easy to read and maintain
-- **json-iterator/go**: High-performance JSON parsing library
-- **infra-go**: Basic functionality support library
-- **gopkg.in/yaml.v2**: YAML configuration parsing library
-- **goxc**: Cross-compilation and packaging tool
+- **Go 1.24+**: Primary language
+- **YAML**: Configuration format
+- **[infra-go](https://github.com/xuzhuoxi/infra-go)**: Logging, HTTP, crypto, CLI, and other utilities
+- **json-iterator/go**: High-performance JSON serialization
+- **gopkg.in/yaml.v2**: YAML configuration parsing
 
 ## Project Structure
 
 ```plaintext
-core/               // Core logic, including client, command line, configuration management and server-related logic.
-├── client/         // Client communication logic, for connecting, disconnecting and updating server instance status.
-├── cmd/            // Command line management logic, for managing server instances through command line.
-├── conf/           // Configuration parsing and validation, for parsing and managing parameters in configuration files.
-├── home/           // Server main logic and entity management, for starting server, handling HTTP requests and managing server instances.
-└── core.go         // Core interfaces and struct definitions
+core/                    // Core packages
+├── client/              // HTTP client: link, update, unlink, route query, response parsing
+├── cmd/                 // Interactive CLI: list, info, kick
+├── conf/                // YAML config and IP/key verifiers
+│   └── verifier/        // IP whitelist/blacklist and signature verification
+├── home/                // HTTP server, registry, and routing logic
+│   └── service/         // Handlers for /link, /unlink, /update, /route
+├── utils/               // Request parsing, key derivation, etc.
+├── info.go              // LinkInfo, UpdateInfo, QueryRouteInfo, and related types
+└── home.go              // HTTP parameter names, error codes, command constants
 res/
-└── keys/           // Runtime key files
-└── keys_example/   // Example keys and documentation
-└── config.yaml     // Main configuration file, for configuring server listening address, internal and external IP control, timeout parameters and log recording parameters.
+├── config.yaml          // Main configuration file
+├── keys/                // Runtime keys (public keys, Home private key, etc.)
+└── keys_example/        // Sample keys and documentation
 src/
-├── main.go         // Project entry file, starts server and begins command line listening.
-└── main_test.go    // Test cases, for testing connection functionality.
-LICENSE             // MIT License
-README.md           // Chinese documentation
-README_EN.md        // English documentation
-REMARK.md           // Memo
+├── main.go              // Entry point: starts HTTP server and CLI
+├── main_test.go         // Integration tests (link/update/route)
+└── module/              // Startup modules: logo, route registration, server boot
+go.mod                   // Go module definition (Go 1.24)
+LICENSE                  // MIT License
+README.md / README_EN.md // Documentation
+REMARK.md                // Notes
 ```
 
-- **core**: Core package, containing client, command line, configuration management and server-related logic.
-  + **client**: Client-related logic, such as connecting, disconnecting and updating status.
-  + **cmd**: Command line-related logic, such as listing, information querying and kicking instances.
-  + **conf**: Configuration-related logic, such as IP verifiers and configuration parsing.
-  + **home**: Server-related logic, such as server startup, request handling and entity management.
-  + **core.go**: Core package open interfaces and struct definitions
-- **res**: Contains configuration files, for configuring server listening address, internal and external IP control, timeout parameters and log recording parameters.
-  + **config.yaml**: Configuration file, for configuring server listening address, internal and external IP control, timeout parameters and log recording parameters.
-- **src**: Contains project entry files, starts server and begins command line listening.
-  + **main.go**: Project entry file, starts server and begins command line listening.
-  + **main_test.go**: Test cases, for testing connection functionality.
+- **core/client**: Outbound HTTP helpers; use with `ParseLinkBackInfo` and related parsers.
+- **core/home**: Service core; HTTP paths are `/link`, `/unlink`, `/update`, `/route`.
+- **core/cmd**: Blocking CLI; `StartCmdListener` is called from `main`.
+- **res/**: Config and key paths are resolved relative to the **process working directory**. Run from `res/` or pass `-conf`.
 
-## Installation and Running
-Use `go mod` or clone the entire repository to `gopath` to use Rabbit-Home in your project.
+## Quick Start
 
-### 1. Clone Project and Install Dependencies
-Supports using go.mod or gopath to manage repository
+### 1. Clone and Install Dependencies
 
-- Load repository via gopath
-``` bash
-go get -u github.com/xuzhuoxi/Rabbit-Home
-```
-
-- Load repository via go.mod
-  Clone project to local and install dependencies
-``` bash
-git clone github.com/xuzhuoxi/Rabbit-Home 
+```bash
+git clone https://github.com/xuzhuoxi/Rabbit-Home
 cd Rabbit-Home
 go mod tidy
 ```
 
+As a library dependency:
+
+```bash
+go get github.com/xuzhuoxi/Rabbit-Home
+```
+
 ### 2. Configuration
 
-Edit `res/config.yaml` to configure listening address, keys, IP control, logging and other parameters according to actual needs.
+Edit `res/config.yaml` to set listen address, key paths, IP rules, timeout, and logging. See `res/keys_example/README.md` for key layout.
 
-### Run Project
-``` bash
-go run src/main.go
+### 3. Run
+
+Without `-conf`, the server listens on `:80` with minimal settings. **Use an explicit config file in production:**
+
+```bash
+# Recommended: run from res/ so relative keys/ paths resolve correctly
+cd res
+go run ../src/main.go -conf config.yaml
 ```
+
+Or from the repository root:
+
+```bash
+go run ./src/main.go -conf res/config.yaml
+```
+
+Flags:
+
+| Flag | Description |
+|------|-------------|
+| `-conf` | Path to YAML config (relative paths use the current working directory) |
+| `-addr` | Listen address when `-conf` is omitted; default `:80` |
+
+After startup, the terminal enters an interactive CLI for `list`, `info`, `kick`, and other commands.
 
 ---
 
@@ -140,21 +161,17 @@ sequenceDiagram
 
 ### 2. Command Line Operations
 
-- List instances: `list -name=Name -on=[true|false] -pid=PID`
-  + Example: `list -name=Name -on=[true|false] -pid=PID`
-  + -name: Instance name.
-  + -on: Whether instance is online.
-  + -pid: Instance platform ID.
-  + If the above parameters are not written, all matching instances will be listed.
-- Query instance: `info -id=Id`
-  + Example: `info -id=Id`
-  + -id: Instance ID.
-  + id parameter is required.
-- Kick instance: `kick -id=Id` (function not implemented)
-  + Example: `kick -id=Id`
-  + -id: Instance ID.
-  + id parameter is required.
-  + **Function not implemented**.
+After startup, type commands directly in the terminal:
+
+- **List instances**: `list [-name=TypeName] [-on=true|false] [-pid=PlatformId]`
+  + `-name`: Filter by instance type name (`TypeName`)
+  + `-on`: Filter by online state; `false` = still online (not timed out), `true` = timed out / offline
+  + `-pid`: Filter by platform ID
+  + Omit flags to list all instances
+- **Query instance**: `info -id=Id` (`-id` required)
+  + Prints link info, simple state, and detailed statistics
+- **Kick instance**: `kick -id=Id` (`-id` required)
+  + Removes the instance from the registry (does not notify the Rabbit-Server side)
 
 ### 3. Configuration Instructions
 
@@ -176,7 +193,7 @@ internal:
   ##### Internal Rabbit-Server instance HTTP request method
   post: false
   ##### Internal Rabbit-Server instance timeout settings
-  timeout: 300000000000 # 5 minutes, unit: nanoseconds
+  timeout: 5m # Go duration (e.g. 5m, 30s); plain numbers are nanoseconds
   ##### Internal Rabbit-Server instance IP access control configuration
   ip-verify:
     allows-on: false
@@ -201,9 +218,9 @@ internal:
 - **post**
   - Value: true|false
   - Description: Whether to require POST requests.
-- **timeout**: Instance timeout time.
-  + Value: Number of nanoseconds (i.e., 5 minutes)
-  + Description: If an instance does not send information updates to the server within the timeout time, it is considered disconnected.
+- **timeout**: Instance heartbeat timeout.
+  + Value: Go duration string (e.g. `5m`) or nanoseconds as an integer
+  + Description: Instances with no update within this window are treated as offline
 - ip-verify
   + **allows-on**: Whether to enable internal IP whitelist.
     - Value: false|true
@@ -270,7 +287,7 @@ external:
   + **blocks-on**: Whether to enable external IP blacklist.
     - Value: false|true
     - Description: When true, blocks configuration takes effect.
-  + **blocks**: Internal IP blacklist.
+  + **blocks**: External IP blacklist.
     - Value: Array, content is IP address or IP address range (only supports using '-' to indicate range in the last group), does not include interface
     - Description: When blocks-on is false, IP addresses in the blacklist will not take effect
   + **Note:**
@@ -340,12 +357,22 @@ log:
     - Unit: Supports KB, MB, GB, TB, PB, EB. Not writing means Byte, but **cannot write** Byte.
     - Takes effect in RollingFile and DailyRollingFile modes, represents the upper limit of rolling file size.
 
-### 4. API Interaction
+### 4. HTTP Endpoints and Client API
 
-- See `core/client/` package for details, supports GET/POST methods for registration, update, deregistration, route query
-- For specific interfaces and parameters, please refer to [API Description](#api-description) or source code comments
+#### 4.0 HTTP Paths and Parameters
 
-#### 4.1 Configuration-related API interfaces or structures:
+| Path | Purpose | Main parameters |
+|------|---------|-----------------|
+| `/link` | Rabbit-Server registration | `d` (Base64 JSON LinkInfo), `w` (Base64 weight, optional) |
+| `/unlink` | Rabbit-Server deregistration | `d` (Base64 JSON UnlinkInfo) |
+| `/update` | State update | `id` (Base64 instance ID), `d` (Base64 JSON), `dt` (detail flag, optional) |
+| `/route` | Client route lookup | `q` (Base64 JSON QueryRouteInfo, optionally RSA-encrypted) |
+
+- GET vs POST is controlled by `internal.post` and `external.post` respectively.
+- Payload encoding uses `core.Base64Encoding` (RawURLEncoding).
+- For partial detail updates, `EnableKeys` is comma-separated; supported keys include `start`, `links`, `max_links`, `total_reg`, `total_resp`, `max_resp`, `sta_start`, `sta_req`, `sta_resp`, `sta_interval`.
+
+#### 4.1 Core Data Structures
 
 ##### RegisteredEntity
 The instance information recorded by Rabbit-Home is RegisteredEntity
@@ -377,12 +404,18 @@ type LinkInfo struct {
 }
 
 // LinkBackInfo
-// Connection result information, returned from Rabbit-Home, encrypted with RSA
+// Connection result returned from Rabbit-Home; body may be RSA-decrypted with the Rabbit-Server private key
 type LinkBackInfo struct {
     Id         string `json:"id"`          // Instance ID (unique), plaintext
-    InternalSK []byte `json:"internal-sk"` // Temporary RSA key, used for internal encryption
-    OpenSK     []byte `json:"open-sk"`     // Temporary RSA key, used for external encryption
+    InternalSK []byte `json:"internal-sk"` // Symmetric key (AES) for internal communication
+    OpenSK     []byte `json:"open-sk"`     // Symmetric key (AES) for client communication
     Extend     string `json:"extend"`      // Extended information, plaintext
+}
+
+// UnlinkInfo deregistration request
+type UnlinkInfo struct {
+    Id        string `json:"id"`        // Instance ID (unique)
+    Signature string `json:"signature"` // Signature
 }
 
 // UpdateInfo Instance status
@@ -451,10 +484,13 @@ type QueryRouteBackInfo struct {
   + OpenAddr: Connection address
   + OpenKeyOn: Whether to enable key verification for clients
   + Signature: Signature
-- LinkBackInfo: Connection result information.
+- LinkBackInfo: Connection result.
   + Id: Instance ID (unique), plaintext
-  + InternalSK: Temporary RSA key, used for internal encryption
-  + OpenSK: Temporary RSA key, used for external encryption
+  + InternalSK: Symmetric key (AES) for internal communication; response body is RSA-encrypted
+  + OpenSK: Symmetric key (AES) for client communication
+- UnlinkInfo: Deregistration request.
+  + Id: Instance ID (unique)
+  + Signature: Signature
 - UpdateInfo: Instance simple status.
   + Id: Instance ID
   + Weight: Load factor.
@@ -485,67 +521,48 @@ type QueryRouteBackInfo struct {
   + OpenBase64SK: Base64 string representation of temporary key, used for symmetric encryption data. If temporary key is set in request, it will be encrypted
   + OpenSK: Temporary key, updated after executing ComputeOpenSK, used for symmetric encryption data
 
-#### 4.2 Server-related API interfaces
-Instances can communicate with Rabbit-Home through APIs under the core/client/ package.<br>
-The following uses {homeAddrUrl} to represent the address associated with http.addr configured in config.yaml.
-- Server connects to Rabbit-Home: "d" parameter in url is necessary, "w" is optional
-  + `LinkWithGet(homeAddrUrl string, info core.LinkInfo, weight float64, cb httpx.ReqCallBack) error`
-    - homeAddrUrl: Rabbit-Home server address, does not need to include Pattern, actual Pattern is home.PatternLink, i.e., "/link"
-    - info: Game server instance basic information
-    - weight: Instance load factor, higher value means higher server load
-    - cb: Callback, pass nil to ignore
-    - Return value: Returns error information if call fails
-  + `LinkWithPost(homeAddrUrl string, info core.LinkInfo, weight float64, cb httpx.ReqCallBack) error`
-    - homeAddrUrl: Rabbit-Home server address, does not need to include Pattern, actual Pattern is home.PatternLink, i.e., "/link"
-    - info: Game server instance basic information
-    - weight: Instance load factor, higher value means higher server load
-    - cb: Callback, pass nil to ignore
-    - Return value: Returns error information if call fails
-- Server disconnects from Rabbit-Home: "d" parameter in url is necessary
-  + `UnlinkWithGet(homeAddrUrl string, info UnlinkInfo, cb httpx.ReqCallBack) error`
-    - homeAddrUrl: Rabbit-Home server address, does not need to include Pattern, actual Pattern is home.PatternUnlink, i.e., "/unlink"
-    - info: Basic information required to disconnect server instance
-    - cb: Callback, pass nil to ignore
-    - Return value: Returns error information if call fails
-  + `UnlinkWithPost(homeAddrUrl string, info UnlinkInfo, cb httpx.ReqCallBack) error`
-    - homeAddrUrl: Rabbit-Home server address, does not need to include Pattern, actual Pattern is home.PatternUnlink, i.e., "/unlink"
-    - id: Basic information required to disconnect server instance
-    - cb: Callback, pass nil to ignore
-    - Return value: Returns error information if call fails
-- Server updates information to Rabbit-Home: "id" and "d" parameters in url are necessary, "dt" is necessary for detailed updates
-  + `UpdateWithGet(homeAddrUrl string, info core.UpdateInfo, cb httpx.ReqCallBack) error`
-    - homeAddrUrl: Rabbit-Home server address, does not need to include Pattern, actual Pattern is home.PatternUpdate, i.e., "/update"
-    - info: Server instance update information
-    - cb: Callback, pass nil to ignore
-    - Return value: Returns error information if call fails
-  + `UpdateWithPost(homeAddrUrl string, info core.UpdateInfo, cb httpx.ReqCallBack) error`
-    - homeAddrUrl: Rabbit-Home server address, does not need to include Pattern, actual Pattern is home.PatternUpdate, i.e., "/update"
-    - info: Server instance update information
-    - cb: Callback, pass nil to ignore
-    - Return value: Returns error information if call fails
-  + `UpdateDetailWithGet(homeAddrUrl string, detail core.UpdateDetailInfo, cb httpx.ReqCallBack) error`
-    - homeAddrUrl: Rabbit-Home server address, does not need to include Pattern, actual Pattern is home.PatternUpdateDetail, i.e., "/update"
-    - detail: Server instance detailed update information
-    - cb: Callback, pass nil to ignore
-    - Return value: Returns error information if call fails
-  + `UpdateDetailWithPost(homeAddrUrl string, detail core.UpdateDetailInfo, cb httpx.ReqCallBack) error`
-    - homeAddrUrl: Rabbit-Home server address, does not need to include Pattern, actual Pattern is home.PatternUpdateDetail, i.e., "/update"
-    - detail: Server instance detailed update information
-    - cb: Callback, pass nil to ignore
-    - Return value: Returns error information if call fails
+#### 4.2 Rabbit-Server Client API (`core/client`)
 
-#### 4.3 Client-related API interfaces
-Instances can communicate with Rabbit-Home through APIs under the core/client/ package to obtain information about server instances they should connect to.<br>
-The following uses {homeAddrUrl} to represent the address associated with http.addr configured in config.yaml.
-- Client requests server instance: "d" parameter in url is necessary
-  + `RouteWithGet(homeAddrUrl string, cb httpx.ReqCallBack) error`
-    - homeAddrUrl: Rabbit-Home server address, does not need to include Pattern, actual Pattern is home.PatternRoute, i.e., "/route"
-    - cb: Callback, contains server instance information
-    - Return value: Returns error information if call fails
-  + `RouteWithPost(homeAddrUrl string, cb httpx.ReqCallBack) error`
-    - homeAddrUrl: Rabbit-Home server address, does not need to include Pattern, actual Pattern is home.PatternRoute, i.e., "/route"
-    - cb: Callback, contains server instance information
-    - Return value: Returns error information if call fails
+`{homeAddrUrl}` is the Rabbit-Home base URL without path. Path constants in `core/home`: `PatternLink`=`/link`, `PatternUnlink`=`/unlink`, `PatternUpdate`=`/update`.
+
+| Function | Description |
+|----------|-------------|
+| `LinkWithGet/Post` | Register instance; requires `LinkInfo` and initial `weight` |
+| `UnlinkWithGet/Post` | Deregister instance; requires `UnlinkInfo` |
+| `UpdateWithGet/Post` | Simple state update; requires `UpdateInfo` and optional `encryptCipher` (AES from InternalSK) |
+| `UpdateDetailWithGet/Post` | Detailed state update; requires `UpdateDetailInfo` and optional `encryptCipher` |
+| `ParseLinkBackInfo` | Parse link response (RSA-decrypts `LinkBackInfo` on success) |
+| `ParseUnlinkBackInfo` | Parse unlink response |
+| `ParseUpdateBackInfo` | Parse update response (empty body on success) |
+
+Example (link then update):
+
+```go
+err := client.LinkWithGet(homeUrl, linkInfo, weight, func(res *http.Response, body *[]byte) {
+    suc, fail, err := client.ParseLinkBackInfo(res, body, privateRsaCipher)
+    // suc.InternalSK -> symmetric.NewAESCipher for subsequent Update encryption
+})
+err = client.UpdateWithGet(homeUrl, updateInfo, aesCipher, callback)
+```
+
+#### 4.3 Route Query Client API (`core/client`)
+
+| Function | Description |
+|----------|-------------|
+| `QueryRouteWithGet/Post` | Find a suitable instance; requires `QueryRouteInfo` and optional `publicRsaCipher` (Rabbit-Home public key) |
+| `ParseQueryRouteBackInfo` | Parse route response |
+| `QueryRouteBackInfo.ComputeOpenSK` | Decode/decrypt `OpenBase64SK` into `OpenSK` |
+
+Example:
+
+```go
+err := client.QueryRouteWithGet(homeUrl, queryInfo, publicRsaCipher, func(res *http.Response, body *[]byte) {
+    suc, fail, err := client.ParseQueryRouteBackInfo(res, body)
+    _ = suc.ComputeOpenSK(queryInfo.TempAesKey)
+})
+```
+
+See `src/main_test.go` for a full integration example.
 
 ## Contributing Guidelines
 
@@ -557,19 +574,22 @@ Welcome community developers to participate in the development and optimization 
 4. If you have questions or suggestions, please provide feedback through Issues
 
 ## Dependencies
-- infra-go [https://github.com/xuzhuoxi/infra-go](https://github.com/xuzhuoxi/infra-go)<br>
-  Basic library support library.
-- goxc [https://github.com/laher/goxc](https://github.com/laher/goxc)<br>
-  Packaging dependency library, mainly used for cross-compilation
-- json-iterator [https://github.com/json-iterator/go](https://github.com/json-iterator/go)<br>
-  Json parsing library with corresponding structs
-- yaml.v2 [https://gopkg.in/yaml.v2](https://gopkg.in/yaml.v2)<br>
-  YAML configuration parsing library
+
+- [infra-go](https://github.com/xuzhuoxi/infra-go) — logging, HTTP, crypto, CLI utilities
+- [json-iterator/go](https://github.com/json-iterator/go) — JSON serialization
+- [yaml.v2](https://gopkg.in/yaml.v2) — YAML configuration parsing
 
 ## Contact Information
 
 - Author: xuzhuoxi
 - Email: xuzhuoxi@gmail.com / mailxuzhuoxi@163.com / m_xuzhuoxi@outlook.com
+
+## Documentation Index
+
+| Document | Content |
+|----------|---------|
+| [README_EN.md](./README_EN.md) | Installation, configuration, HTTP parameters, error codes |
+| [ARCHITECTURE_EN.md](./ARCHITECTURE_EN.md) | Module diagram, startup flow, request lifecycle, deployment topology |
 
 ## License
 

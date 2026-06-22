@@ -1,82 +1,102 @@
 # Rabbit-Home
 
-[English](./README_EN.md) | [简体中文](./README_EN.md)
+[English](./README_EN.md) | [简体中文](./README.md)
 
 ## 项目简介
 
 Rabbit-Home 是一个用于管理和监控服务器实例的服务端项目。它支持通过命令行和 HTTP 请求对服务器实例进行注册、状态更新、信息查询和安全管理，适用于分布式服务发现、健康检查和动态路由等场景。项目支持密钥验证、IP 白黑名单、灵活的日志配置，适合中大型后端服务集群的统一管理。
 
+## 技术亮点
+
+- **内外网分离**：内部实例与外网客户端使用不同的 IP 规则与密钥策略（`internal` / `external` YAML 段）。
+- **可插拔安全**：RSA 注册验签、AES 更新加密、路由查询 RSA 加密均可通过 YAML 开关。
+- **智能路由**：按连接数 / 权重 / 命中次数排序，自动剔除心跳超时实例。
+- **库 + 服务**：既可 `go run` 部署，也可 `go get` 引用 `core/client` 集成。
 
 ## 技术栈
 
-- **Go (Golang)**：主开发语言，简洁高效，适合高并发服务端开发
-- **YAML**：配置文件格式，便于人类阅读和维护
-- **json-iterator/go**：高性能 JSON 解析库
-- **infra-go**：基础功能支持库
-- **gopkg.in/yaml.v2**：YAML 配置解析库
-- **goxc**：交叉编译与打包工具
+- **Go 1.24+**：主开发语言
+- **YAML**：配置文件格式
+- **[infra-go](https://github.com/xuzhuoxi/infra-go)**：日志、HTTP、加密、命令行等基础能力
+- **json-iterator/go**：高性能 JSON 序列化
+- **gopkg.in/yaml.v2**：YAML 配置解析
 
 ## 项目结构
 
 ```plaintext
-core/               // 核心逻辑，包括客户端、命令行、配置管理和服务器相关的逻辑。
-├── client/         // 客户端通信逻辑，用于连接、断开连接和更新服务器实例的状态。
-├── cmd/            // 命令行管理逻辑，用于通过命令行管理服务器实例。
-├── conf/           // 配置解析与验证，用于解析和管理配置文件中的参数。
-├── home/           // 服务器主逻辑与实体管理，用于启动服务器、处理 HTTP 请求和管理服务器实例。
-└── core.go         // 核心接口与结构体定义
+core/                    // 核心业务包
+├── client/              // HTTP 客户端：注册、更新、注销、路由查询及响应解析
+├── cmd/                 // 交互式命令行：list、info、kick
+├── conf/                // YAML 配置结构与 IP/密钥校验器
+│   └── verifier/        // IP 白黑名单、密钥验签实现
+├── home/                // HTTP 服务、实例注册表与路由逻辑
+│   └── service/         // /link、/unlink、/update、/route 请求处理器
+├── utils/               // 请求解析、密钥派生等工具
+├── info.go              // LinkInfo、UpdateInfo、QueryRouteInfo 等数据结构
+└── home.go              // HTTP 参数名、错误码、命令名常量
 res/
-└── keys/           // 运行时密钥文件
-└── keys_example/   // 示例密钥与说明
-└── config.yaml     // 主配置文件，用于配置服务器的监听地址、内部和外部IP控制、超时参数和日志记录参数。
+├── config.yaml          // 主配置文件
+├── keys/                // 运行时密钥（公钥目录、Home 私钥等）
+└── keys_example/        // 各类型密钥示例与说明
 src/
-├── main.go         // 项目的入口文件，启动服务器并开始命令行监听。
-└── main_test.go    // 测试用例，用于测试连接功能。
-LICENSE             // MIT 授权协议
-README.md           // 中文说明文档
-README_EN.md        // 英文说明文档
-REMARK.md           // 备忘录
+├── main.go              // 程序入口：启动 HTTP 服务并进入命令行
+├── main_test.go         // 集成测试（注册/更新/路由等）
+└── module/              // 启动模块：Logo、路由注册、服务启动
+go.mod                   // Go 模块定义（Go 1.24）
+LICENSE                  // MIT 授权协议
+README.md / README_EN.md // 说明文档
+REMARK.md                // 备忘录
 ```
 
-- **core**: 核心包，包含了客户端、命令行、配置管理和服务器相关的逻辑。
-  + **client**: 客户端相关的逻辑，如连接、断开连接和更新状态等。
-  + **cmd**: 命令行相关的逻辑，如列表、信息查询和踢除实例等。
-  + **conf**: 配置相关的逻辑，如IP验证器和配置解析等。
-  + **home**: 服务器相关的逻辑，如服务器启动、处理请求和管理实体等。
-  + **core.go**: core包开放接口与结构体定义
-- **res**: 包含了配置文件，用于配置服务器的监听地址、内部和外部IP控制、超时参数和日志记录参数。
-  + **config.yaml**: 配置文件，用于配置服务器的监听地址、内部和外部IP控制、超时参数和日志记录参数。
-- **src**: 包含了项目的入口文件，启动服务器并开始命令行监听。
-  + **main.go**: 项目的入口文件，启动服务器并开始命令行监听。
-  + **main_test.go**: 测试用例，用于测试连接功能。
+- **core/client**：对外 HTTP 调用封装，配合 `ParseLinkBackInfo` 等函数解析响应。
+- **core/home**：服务核心；HTTP 路径为 `/link`、`/unlink`、`/update`、`/route`。
+- **core/cmd**：阻塞式命令行，`StartCmdListener` 在 `main` 中调用。
+- **res/**：配置文件与密钥路径均相对于**进程工作目录**解析，建议从 `res/` 目录启动，或通过 `-conf` 指定配置。
 
-## 安装和运行
-通过 `go mod` 或 克隆整个仓库到 `gopath` 中以便在项目中使用 Rabbit-Home.
+## 快速开始
 
-### 1. 克隆项目与安装依赖
-支持使用go.mod或gopath管理仓库
+### 1. 获取源码与依赖
 
-- 通过gopath加载仓库
-``` bash
-go get -u github.com/xuzhuoxi/Rabbit-Home
-```
-
-- 通过go.mod加载仓库
-  克隆项目到本地并安装依赖
-``` bash
-git clone github.com/xuzhuoxi/Rabbit-Home 
+```bash
+git clone https://github.com/xuzhuoxi/Rabbit-Home
 cd Rabbit-Home
 go mod tidy
 ```
 
+作为库引用：
+
+```bash
+go get github.com/xuzhuoxi/Rabbit-Home
+```
+
 ### 2. 配置
 
-编辑 `res/config.yaml`，根据实际需求配置监听地址、密钥、IP 控制、日志等参数。
+编辑 `res/config.yaml`，配置监听地址、密钥路径、IP 控制、超时与日志等。密钥目录说明见 `res/keys_example/README.md`。
 
-### 运行项目
-``` bash
-go run src/main.go
+### 3. 运行
+
+未指定 `-conf` 时，服务默认监听 `:80` 且仅使用最小配置；**生产环境请显式加载配置文件**：
+
+```bash
+# 推荐：在 res 目录下运行，使 keys/ 等相对路径生效
+cd res
+go run ../src/main.go -conf config.yaml
 ```
+
+或在项目根目录：
+
+```bash
+go run ./src/main.go -conf res/config.yaml
+```
+
+启动参数：
+
+| 参数 | 说明 |
+|------|------|
+| `-conf` | YAML 配置文件路径（相对路径基于当前工作目录） |
+| `-addr` | 未指定 `-conf` 时的监听地址，默认 `:80` |
+
+服务启动后，终端进入交互式命令行，可输入 `list`、`info`、`kick` 等命令。
 
 ---
 
@@ -142,21 +162,17 @@ sequenceDiagram
 
 ### 2. 命令行操作
 
-- 列出实例：`list -name=Name -on=[true|false] -pid=PID`
-  + 示例: `list -name=Name -on=[true|false] -pid=PID`
-  + -name: 实例名称。
-  + -on: 实例是否在线。
-  + -pid: 实例平台Id。
-  + 以上参数如果不写，则列出所有符合的实例。
-- 查询实例：`info -id=Id`
-  + 示例: `info -id=Id`
-  + -id: 实例Id。
-  + id参数为必填参数。
-- 踢除实例：`kick -id=Id`（功能未实现）
-  + 示例: `kick -id=Id`
-  + -id: 实例Id。
-  + id参数为必填参数。
-  + **功能未实现**。
+启动后在终端输入命令（无需前缀）：
+
+- **列出实例**：`list [-name=TypeName] [-on=true|false] [-pid=PlatformId]`
+  + `-name`：按实例类型名称（`TypeName`）过滤
+  + `-on`：按在线状态过滤；`false` 表示仍在线（未超时），`true` 表示已超时离线
+  + `-pid`：按平台 Id 过滤
+  + 省略参数则列出全部实例
+- **查询实例**：`info -id=Id`（`-id` 必填）
+  + 输出连接信息、简单状态与详细统计
+- **踢除实例**：`kick -id=Id`（`-id` 必填）
+  + 从注册表移除指定实例（不通知 Rabbit-Server 端）
 
 ### 3. 配置说明
 
@@ -178,7 +194,7 @@ internal:
   ##### 内部Rabbit-Server实例 Http请求方式
   post: false
   ##### 内部Rabbit-Server实例 超时设置
-  timeout: 300000000000 # 5分钟, 单位:纳秒
+  timeout: 5m # 支持 Go duration（如 5m、30s）；纯数字则单位为纳秒
   ##### 内部Rabbit-Server实例 Ip访问控制配置
   ip-verify:
     allows-on: false
@@ -203,9 +219,9 @@ internal:
 - **post**
   - 值: true|false
   - 说明: 是否要求使用POST请求。
-- **timeout**: 实例的超时时间。
-  + 值: 纳秒数（即 5 分钟）
-  + 说明: 如果实例在 timeout时间内没有向服务器发送信息更新，则认为该实例已断开连接。
+- **timeout**: 实例心跳超时。
+  + 值：Go duration 字符串（如 `5m`）或纳秒整数
+  + 说明：实例在超时时间内未收到更新则视为离线
 - ip-verify
   + **allows-on**: 是否启用内部 IP 白名单。
     - 值: false|true
@@ -272,7 +288,7 @@ external:
   + **blocks-on**: 是否启用外部 IP 黑名单。
     - 值: false|true
     - 说明: 为 true 时， blocks 配置生效。
-  + **blocks**: 内部 IP 黑名单列表。
+  + **blocks**: 外部 IP 黑名单列表。
     - 值: 数组，内容为ip地址或i地址范围(仅支持最后一组使用'-'表示范围)，不包含接口
     - 说明: 当 blocks-on 为 false，黑名单列表中的 IP 地址不会生效
   + **注意：**
@@ -342,13 +358,22 @@ log:
     - 单位: 支持 KB, MB, GB, TB, PB, EB。 不写表示为 Byte，但**不能写**Byte。
     - 在 RollingFile 和 DailyRollingFile 模式下生效，表示滚动文件大小上限。
 
-### 4. API 交互
+### 4. HTTP 接口与客户端 API
 
-- 详见 `core/client/` 包，支持 GET/POST 方式注册、更新、注销、路由查询
-- 具体接口和参数请参考 [API 说明](#api说明) 或源码注释
+#### 4.0 HTTP 路径与参数
 
+| 路径 | 用途 | 主要参数 |
+|------|------|----------|
+| `/link` | Rabbit-Server 注册 | `d`（Base64 JSON LinkInfo），`w`（Base64 权重，可选） |
+| `/unlink` | Rabbit-Server 注销 | `d`（Base64 JSON UnlinkInfo） |
+| `/update` | 状态更新 | `id`（Base64 实例 Id），`d`（Base64 JSON），`dt`（详细更新标志，可选） |
+| `/route` | 客户端路由查询 | `q`（Base64 JSON QueryRouteInfo，可 RSA 加密） |
 
-#### 4.1 配置相关API接口或结构：
+- GET/POST 由 `internal.post` / `external.post` 分别控制内部与外部接口。
+- 载荷编码使用 `core.Base64Encoding`（RawURLEncoding）。
+- 详细字段更新时，`EnableKeys` 以逗号分隔，支持 `start`、`links`、`max_links`、`total_reg`、`total_resp`、`max_resp`、`sta_start`、`sta_req`、`sta_resp`、`sta_interval` 等键名。
+
+#### 4.1 核心数据结构
 
 ##### RegisteredEntity
 Rabbit-Home 记录的实例信息为 RegisteredEntity
@@ -380,12 +405,18 @@ type LinkInfo struct {
 }
 
 // LinkBackInfo
-// 连接结果信息，从Rabbit-Home返回, 经过RSA加密
+// 连接结果信息，从 Rabbit-Home 返回；响应体可经 Rabbit-Server 公钥 RSA 解密
 type LinkBackInfo struct {
     Id         string `json:"id"`          // 实例Id(唯一), 明文
-    InternalSK []byte `json:"internal-sk"` // 临时RSA密钥, 用于内部加密
-    OpenSK     []byte `json:"open-sk"`     // 临时RSA密钥, 用于外部加密
+    InternalSK []byte `json:"internal-sk"` // 内部通信对称密钥（AES）
+    OpenSK     []byte `json:"open-sk"`     // 对外通信对称密钥（AES）
     Extend     string `json:"extend"`      // 扩展信息, 明文
+}
+
+// UnlinkInfo 注销请求
+type UnlinkInfo struct {
+    Id        string `json:"id"`        // 实例Id(唯一)
+    Signature string `json:"signature"` // 签名
 }
 
 // UpdateInfo 实例状态
@@ -456,8 +487,11 @@ type QueryRouteBackInfo struct {
   + Signature: 签名
 - LinkBackInfo: 连接结果信息。
   + Id: 实例Id(唯一), 明文
-  + InternalSK: 临时RSA密钥, 用于内部加密
-  + OpenSK: 临时RSA密钥, 用于外部加密
+  + InternalSK: 内部通信对称密钥（AES），响应体经 RSA 加密
+  + OpenSK: 对外通信对称密钥（AES）
+- UnlinkInfo: 注销请求。
+  + Id: 实例Id(唯一)
+  + Signature: 签名
 - UpdateInfo: 实例简单状态。
   + Id: 实例Id
   + Weight: 压力系数。
@@ -488,67 +522,48 @@ type QueryRouteBackInfo struct {
   + OpenBase64SK: 临时密钥的Base64字符串表示，用于对称加密数据。如果请求时有设置临时密钥，则经过加密
   + OpenSK: 临时密钥，执行ComputeOpenSK后更新，用于对称加密数据
 
-#### 4.2 服务器相关API接口
-实例可以通过 core/client/ 包下的API，与 Rabbit-Home 进行通信。<br>
-以下以 {homeAddrUrl} 代表config.yaml中配置 http.addr 关联的地址。
-- 服务器连接到 Rabbit-Home：url参数中"d"是必要的, "w"是可选择
-  + `LinkWithGet(homeAddrUrl string, info core.LinkInfo, weight float64, cb httpx.ReqCallBack) error`
-    - homeAddrUrl: Rabbit-Home 服务器地址，不需要包含Pattern, 实际Pattern是home.PatternLink，即"/link"
-    - info: 游戏服务器实例基本信息
-    - weight: 实例压力系数重，值越大服务器压力越高
-    - cb: 回调，传入nil表示不处理
-    - 返回值: 如果调用出现错误，则返回错误信息
-  + `LinkWithPost(homeAddrUrl string, info core.LinkInfo, weight float64, cb httpx.ReqCallBack) error`
-    - homeAddrUrl: Rabbit-Home 服务器地址，不需要包含Pattern, 实际Pattern是home.PatternLink，即"/link"
-    - info: 游戏服务器实例基本信息
-    - weight: 实例压力系数重，值越大服务器压力越高
-    - cb: 回调，传入nil表示不处理
-    - 返回值: 如果调用出现错误，则返回错误信息
-- 服务器断开 Rabbit-Home：url参数中"d"是必要的
-  + `UnlinkWithGet(homeAddrUrl string, info UnlinkInfo, cb httpx.ReqCallBack) error`
-    - homeAddrUrl: Rabbit-Home 服务器地址，不需要包含Pattern, 实际Pattern是home.PatternUnlink，即"/unlink"
-    - info: 断开服务器实例要求的基本信息
-    - cb: 回调，传入nil表示不处理
-    - 返回值: 如果调用出现错误，则返回错误信息
-  + `UnlinkWithPost(homeAddrUrl string, info UnlinkInfo, cb httpx.ReqCallBack) error`
-    - homeAddrUrl: Rabbit-Home 服务器地址，不需要包含Pattern, 实际Pattern是home.PatternUnlink，即"/unlink"
-    - id: 断开服务器实例要求的基本信息
-    - cb: 回调，传入nil表示不处理
-    - 返回值: 如果调用出现错误，则返回错误信息
-- 服务器更新信息到 Rabbit-Home：url参数中"id"和"d"是必要的, 详细更新时"dt"是必要的
-  + `UpdateWithGet(homeAddrUrl string, info core.UpdateInfo, cb httpx.ReqCallBack) error`
-    - homeAddrUrl: Rabbit-Home 服务器地址，不需要包含Pattern, 实际Pattern是home.PatternUpdate，即"/update"
-    - info: 服务器实例更新信息
-    - cb: 回调，传入nil表示不处理
-    - 返回值: 如果调用出现错误，则返回错误信息
-  + `UpdateWithPost(homeAddrUrl string, info core.UpdateInfo, cb httpx.ReqCallBack) error`
-    - homeAddrUrl: Rabbit-Home 服务器地址，不需要包含Pattern, 实际Pattern是home.PatternUpdate，即"/update"
-    - info: 服务器实例更新信息
-    - cb: 回调，传入nil表示不处理
-    - 返回值: 如果调用出现错误，则返回错误信息
-  + `UpdateDetailWithGet(homeAddrUrl string, detail core.UpdateDetailInfo, cb httpx.ReqCallBack) error`
-    - homeAddrUrl: Rabbit-Home 服务器地址，不需要包含Pattern, 实际Pattern是home.PatternUpdateDetail，即"/update"
-    - detail: 服务器实例详细更新信息
-    - cb: 回调，传入nil表示不处理
-    - 返回值: 如果调用出现错误，则返回错误信息
-  + `UpdateDetailWithPost(homeAddrUrl string, detail core.UpdateDetailInfo, cb httpx.ReqCallBack) error`
-    - homeAddrUrl: Rabbit-Home 服务器地址，不需要包含Pattern, 实际Pattern是home.PatternUpdateDetail，即"/update"
-    - detail: 服务器实例详细更新信息
-    - cb: 回调，传入nil表示不处理
-    - 返回值: 如果调用出现错误，则返回错误信息
+#### 4.2 Rabbit-Server 客户端 API（`core/client`）
 
-#### 4.3 客户端相关API接口
-实例可以通过 core/client/ 包下的API，与 Rabbit-Home 进行通信，获得得应该连接的服务器实例信息。<br>
-以下以 {homeAddrUrl} 代表config.yaml中配置 http.addr 关联的地址。
-- 客户端请求服务器实例：url参数中"d"是必要的,
-  + `RouteWithGet(homeAddrUrl string, cb httpx.ReqCallBack) error`
-    - homeAddrUrl: Rabbit-Home 服务器地址，不需要包含Pattern, 实际Pattern是home.PatternRoute，即"/route"
-    - cb: 回调，包含服务器实例信息
-    - 返回值: 如果调用出现错误，则返回错误信息
-  + `RouteWithPost(homeAddrUrl string, cb httpx.ReqCallBack) error`
-    - homeAddrUrl: Rabbit-Home 服务器地址，不需要包含Pattern, 实际Pattern是home.PatternRoute，即"/route"
-    - cb: 回调，包含服务器实例信息
-    - 返回值: 如果调用出现错误，则返回错误信息
+以下 `{homeAddrUrl}` 为 Rabbit-Home 根地址（不含路径），路径常量见 `core/home`：`PatternLink`=`/link`，`PatternUnlink`=`/unlink`，`PatternUpdate`=`/update`。
+
+| 函数 | 说明 |
+|------|------|
+| `LinkWithGet/Post` | 注册实例；需 `LinkInfo` 与初始 `weight` |
+| `UnlinkWithGet/Post` | 注销实例；需 `UnlinkInfo` |
+| `UpdateWithGet/Post` | 简单状态更新；需 `UpdateInfo` 与可选 `encryptCipher`（注册返回的 InternalSK AES 加密器） |
+| `UpdateDetailWithGet/Post` | 详细状态更新；需 `UpdateDetailInfo` 与可选 `encryptCipher` |
+| `ParseLinkBackInfo` | 解析注册响应（成功时 RSA 解密 `LinkBackInfo`） |
+| `ParseUnlinkBackInfo` | 解析注销响应 |
+| `ParseUpdateBackInfo` | 解析更新响应（成功时 body 为空） |
+
+示例（注册后更新）：
+
+```go
+err := client.LinkWithGet(homeUrl, linkInfo, weight, func(res *http.Response, body *[]byte) {
+    suc, fail, err := client.ParseLinkBackInfo(res, body, privateRsaCipher)
+    // suc.InternalSK 用于构造 symmetric.NewAESCipher，后续 Update 加密
+})
+err = client.UpdateWithGet(homeUrl, updateInfo, aesCipher, callback)
+```
+
+#### 4.3 路由查询客户端 API（`core/client`）
+
+| 函数 | 说明 |
+|------|------|
+| `QueryRouteWithGet/Post` | 查询合适实例；需 `QueryRouteInfo` 与可选 `publicRsaCipher`（Rabbit-Home 公钥） |
+| `ParseQueryRouteBackInfo` | 解析路由响应 |
+| `QueryRouteBackInfo.ComputeOpenSK` | 解码/解密 `OpenBase64SK` 得到 `OpenSK` |
+
+示例：
+
+```go
+err := client.QueryRouteWithGet(homeUrl, queryInfo, publicRsaCipher, func(res *http.Response, body *[]byte) {
+    suc, fail, err := client.ParseQueryRouteBackInfo(res, body)
+    _ = suc.ComputeOpenSK(queryInfo.TempAesKey)
+})
+```
+
+完整集成示例见 `src/main_test.go`。
 
 ## 贡献指南
 
@@ -560,20 +575,23 @@ type QueryRouteBackInfo struct {
 4. 如有问题或建议，请通过 Issue 反馈
 
 ## 依赖库
-- infra-go [https://github.com/xuzhuoxi/infra-go](https://github.com/xuzhuoxi/infra-go)<br>
-  基础库支持库。
-- goxc [https://github.com/laher/goxc](https://github.com/laher/goxc)<br>
-  打包依赖库，主要用于交叉编译
-- json-iterator [https://github.com/json-iterator/go](https://github.com/json-iterator/go)<br>
-  带对应结构体的Json解释库
-- yaml.v2 [https://gopkg.in/yaml.v2](https://gopkg.in/yaml.v2)<br>
-  YAML配置解析库
+
+- [infra-go](https://github.com/xuzhuoxi/infra-go) — 日志、HTTP、加密、命令行等基础库
+- [json-iterator/go](https://github.com/json-iterator/go) — JSON 序列化
+- [yaml.v2](https://gopkg.in/yaml.v2) — YAML 配置解析
 
 ## 联系方式
 
 - 作者：xuzhuoxi
 - 邮箱：xuzhuoxi@gmail.com / mailxuzhuoxi@163.com / m_xuzhuoxi@outlook.com
 
+## 文档索引
+
+| 文档 | 内容 |
+|------|------|
+| [README.md](./README.md) | 安装、配置项、HTTP 参数、错误码 |
+| [ARCHITECTURE.md](./ARCHITECTURE.md) | 模块图、启动流程、请求生命周期、部署拓扑 |
+| [res/keys_example/README.md](./res/keys_example/README.md) | 密钥生成与目录说明 |
 
 ## 授权协议
 
