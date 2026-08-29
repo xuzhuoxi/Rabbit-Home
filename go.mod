@@ -1,8 +1,8 @@
 module github.com/xuzhuoxi/Rabbit-Home
 
-go 1.24
+go 1.24.0
 
-require github.com/xuzhuoxi/infra-go v1.4.0
+require github.com/xuzhuoxi/infra-go v1.4.1
 
 require (
 	github.com/json-iterator/go v1.1.12

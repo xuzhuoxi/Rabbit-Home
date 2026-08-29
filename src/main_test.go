@@ -1,3 +1,5 @@
+//go:build !skiptest
+
 // Create on 2023/6/5
 // @author xuzhuoxi
 package main
@@ -5,6 +7,10 @@ package main
 import (
 	"encoding/base64"
 	"fmt"
+	"net/http"
+	"testing"
+	"time"
+
 	"github.com/xuzhuoxi/Rabbit-Home/core"
 	"github.com/xuzhuoxi/Rabbit-Home/core/client"
 	"github.com/xuzhuoxi/Rabbit-Home/core/utils"
@@ -12,9 +18,6 @@ import (
 	"github.com/xuzhuoxi/infra-go/cryptox/symmetric"
 	"github.com/xuzhuoxi/infra-go/filex"
 	"github.com/xuzhuoxi/infra-go/mathx"
-	"net/http"
-	"testing"
-	"time"
 )
 
 var (
